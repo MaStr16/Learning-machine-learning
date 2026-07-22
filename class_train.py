@@ -9,30 +9,30 @@ import joblib
 
 
 #------------------------------------------------------------------------------------
-#Základní volitelná nastavení
+# Settings of neural network
 #------------------------------------------------------------------------------------
-epochs = 100 #Kolikrát data projdu
-test_size = 0.2 #Jak velká část dat bude použita pro testování
-lr = 0.02 #learning rate
-random_seed_1 = 67 #připravený seed náhodných čísel (abych nemusel generovat ručně) - používám pro trénink
-random_seed_2 = 69 #seed, který používám pro testování natrénované sítě
+epochs = 100 # How many times I want to go through the data
+test_size = 0.2 # How big piece of data will be used for testing
+lr = 0.02 # Learning rate = How much will weights and biases be changed based on loss and optimizer
+random_seed_1 = 67 # premade seed of random numbers for creating initial weights and biases
+random_seed_2 = 69 # premade seed of random numbers for creating test batch from my data
 
 
 #------------------------------------------------------------------------------------
-# Načtení dat z Excelu (sešit musí být ve stejné složce)
+# Data loading from Excel file
 #------------------------------------------------------------------------------------
 df = pd.read_excel("GDPDILEX_class.xlsx")
 
 
 #------------------------------------------------------------------------------------
-# Výběr vstupů a výstupů
+# Choosing of inputs and outputs based on column names
 #------------------------------------------------------------------------------------
 T = df[['Income', 'GDP']]
 y = df['LE']
 
 
 #------------------------------------------------------------------------------------
-#Příprava tříd (převod 55, 60, ... na 0, 1, ...)
+# Making of output-class numbering (55 -> 0, 60 -> 1, ...)
 #------------------------------------------------------------------------------------
 encoder = LabelEncoder()
 y = encoder.fit_transform(y)
@@ -41,18 +41,18 @@ num_classes = len(encoder.classes_)
 
 
 #------------------------------------------------------------------------------------
-#Definice sítě
+# Network
 #------------------------------------------------------------------------------------
 class Model(nn.Module):
 
-    #Architektura vrstev a neuronů
+    # Layers and neurons architecture
     def __init__(self, in_features=2, h1=16, h2=8 ,out_features=num_classes):
         super(Model, self).__init__()
         self.fc1 = nn.Linear(in_features=in_features,out_features=h1)
         self.fc2 = nn.Linear(in_features=h1,out_features=h2)
         self.out = nn.Linear(in_features=h2,out_features=out_features)
 
-    # Propojení vrstev, aktivační funkce
+    # Layer interconnection, activation function
     def forward(self, x):
         x = f.relu(self.fc1(x))
         x = f.relu(self.fc2(x))
@@ -61,20 +61,20 @@ class Model(nn.Module):
 
 
 #------------------------------------------------------------------------------------
-#Nastavení náhodných vah a vytvoření sítě
+# Weights and biases setting, model loading
 #------------------------------------------------------------------------------------
 torch.manual_seed(random_seed_1)
 model = Model()
 
 
 #------------------------------------------------------------------------------------
-# Rozdělení dat na trénovací a testovací
+# Making of train and test batches
 #------------------------------------------------------------------------------------
 T_train, T_test, y_train, y_test = train_test_split(T, y, test_size=0.2, random_state=random_seed_2)
 
 
 #------------------------------------------------------------------------------------
-# Normalizace vstupů
+# Input normalization
 #------------------------------------------------------------------------------------
 scaler = StandardScaler()
 
@@ -83,7 +83,7 @@ T_test = scaler.transform(T_test)
 
 
 #------------------------------------------------------------------------------------
-# Převod na tensory
+# Conversion to tensors
 #------------------------------------------------------------------------------------
 T_train = torch.FloatTensor(T_train)
 T_test = torch.FloatTensor(T_test)
@@ -92,14 +92,14 @@ y_test = torch.LongTensor(y_test)
 
 
 #------------------------------------------------------------------------------------
-# Loss a optimizer
+# Loss and optimizer
 #------------------------------------------------------------------------------------
 krit = nn.CrossEntropyLoss()
 optimizer = torch.optim.Adam(model.parameters(), lr=lr)
 
 
 #------------------------------------------------------------------------------------
-# Trénink
+# Training
 #------------------------------------------------------------------------------------
 losses = []
 
@@ -116,7 +116,7 @@ for epoch in range(epochs):
     optimizer.step()
 
 #------------------------------------------------------------------------------------
-# Graf učení
+# Graph of learning
 #------------------------------------------------------------------------------------
 plt.plot(range(epochs), losses)
 plt.ylabel('CrossEntropy Loss')
@@ -124,7 +124,7 @@ plt.xlabel('Epoch')
 plt.show()
 
 #------------------------------------------------------------------------------------
-# Vyhodnocení
+# Evaluation of training
 #------------------------------------------------------------------------------------
 with torch.no_grad():
     y_pred = model(T_test)
@@ -155,7 +155,7 @@ print(f'Predicted {good_predict} out of {len(T_test)}. ')
 print("------------------------------------------------------------")
 
 #------------------------------------------------------------------------------------
-# Uložení modelu, scaleru a názvu tříd
+# Saving of model, scaler and names of classes
 #------------------------------------------------------------------------------------
 torch.save(model.state_dict(), "LEX_AI_class.pt")
 joblib.dump(scaler, "scaler_class.pkl")
