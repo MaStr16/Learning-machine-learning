@@ -6,25 +6,25 @@ import joblib
 
 
 # ------------------------------------------------------------
-# Načtení encoderu
+# Encoder loading
 # ------------------------------------------------------------
 encoder = joblib.load("encoder_class.pkl")
 num_classes = len(encoder.classes_)
 
 
 #------------------------------------------------------------------------------------
-#Architektura původní sítě (Ctrl + C, Ctrl + V)
+# Architecture from training (Ctrl + C, Ctrl + V)
 #------------------------------------------------------------------------------------
 class Model(nn.Module):
 
-    #Architektura vrstev a neuronů
+    # Layers and neurons architecture
     def __init__(self, in_features=2, h1=16, h2=8 ,out_features=num_classes):
         super(Model, self).__init__()
         self.fc1 = nn.Linear(in_features=in_features,out_features=h1)
         self.fc2 = nn.Linear(in_features=h1,out_features=h2)
         self.out = nn.Linear(in_features=h2,out_features=out_features)
 
-    # Propojení vrstev, aktivační funkce
+    # Layer interconnection, activation function
     def forward(self, x):
         x = f.relu(self.fc1(x))
         x = f.relu(self.fc2(x))
@@ -32,19 +32,19 @@ class Model(nn.Module):
         return x
 
 #------------------------------------------------------------------------------------
-#Vytvoření modelu
+# Model creation
 #------------------------------------------------------------------------------------
 model = Model()
 
 #------------------------------------------------------------------------------------
-#Načtení naučených vah a scaleru
+# Loading of learned weights and biases
 #------------------------------------------------------------------------------------
 model.load_state_dict(torch.load("LEX_AI_class.pt"))
 model.eval()
 scaler = joblib.load("scaler_class.pkl")
 
 #------------------------------------------------------------------------------------
-#Spuštění predikce
+# Launch of prediction app
 #------------------------------------------------------------------------------------
 while True:
     try:
