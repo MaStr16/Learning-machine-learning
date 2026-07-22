@@ -39,7 +39,7 @@ model = Model()
 #------------------------------------------------------------------------------------
 # Loading of learned weights and biases
 #------------------------------------------------------------------------------------
-model.load_state_dict(torch.load("LEX_AI_class.pt"))
+model.load_state_dict(torch.load("class.pt"))
 model.eval()
 scaler = joblib.load("scaler_class.pkl")
 

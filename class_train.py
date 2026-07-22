@@ -157,6 +157,6 @@ print("------------------------------------------------------------")
 #------------------------------------------------------------------------------------
 # Saving of model, scaler and names of classes
 #------------------------------------------------------------------------------------
-torch.save(model.state_dict(), "LEX_AI_class.pt")
+torch.save(model.state_dict(), "class.pt")
 joblib.dump(scaler, "scaler_class.pkl")
 joblib.dump(encoder, "encoder_class.pkl")
