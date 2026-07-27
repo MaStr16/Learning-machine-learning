@@ -60,13 +60,13 @@ while True:
 
             output = model(x)
 
-            # pravděpodobnosti tříd
+            # Classes probabilities
             probabilities = torch.softmax(output, dim=1)
 
-            # nejpravděpodobnější třída
+            # Class with highest probability
             predicted_index = torch.argmax(probabilities, dim=1).item()
 
-            # převod zpět na původní hodnotu
+            # Decoding from class name to value
             predicted_label = encoder.inverse_transform([predicted_index])[0]
 
         print('------------------------------------------------------------------------------------')
