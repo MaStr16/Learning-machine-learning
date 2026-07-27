@@ -66,7 +66,7 @@ while True:
             # Class with highest probability
             predicted_index = torch.argmax(probabilities, dim=1).item()
 
-            # Decoding from class name to value
+            # Decoding from class names to values
             predicted_label = encoder.inverse_transform([predicted_index])[0]
 
         print('------------------------------------------------------------------------------------')
