@@ -6,6 +6,7 @@ import math
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import class_train as trainer
+from class_app import PredictionGUI
 
 
 class TrainingGUI:
@@ -16,6 +17,7 @@ class TrainingGUI:
         root.minsize(850, 620)
         self.events = Queue()
         self.running = False
+        self.prediction_window = None
         self.layer_vars = []
         self.losses = []
         self.widgets = []
@@ -137,6 +139,8 @@ class TrainingGUI:
         except ValueError as e:
             messagebox.showerror('Neplatné nastavení', str(e))
             return
+        if self.prediction_window is not None and self.prediction_window.winfo_exists():
+            self.prediction_window.destroy()
         self.set_running(True)
         self.losses = []
         self.line.set_data([], [])
@@ -172,6 +176,7 @@ class TrainingGUI:
                     self.result.config(
                         text=f"Accuracy: {result['accuracy'] * 100:.2f} %   |   Test loss: {result['test_loss']:.5f}")
                     self.set_running(False)
+                    self.open_prediction()
                 elif event[0] == 'error':
                     self.status.config(text='Trénování selhalo')
                     self.set_running(False)
@@ -184,6 +189,16 @@ class TrainingGUI:
             self.ax.autoscale_view()
             self.canvas.draw_idle()
         self.root.after(100, self.poll)
+
+    def open_prediction(self):
+        window = tk.Toplevel(self.root)
+        try:
+            PredictionGUI(window)
+        except Exception as exc:
+            window.destroy()
+            messagebox.showerror("Chyba načtení modelu", str(exc), parent=self.root)
+            return
+        self.prediction_window = window
 
     def close(self):
         if self.running:
