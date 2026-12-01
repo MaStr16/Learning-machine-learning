@@ -1,0 +1,197 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+from threading import Thread
+from queue import Queue, Empty
+import math
+from matplotlib.figure import Figure
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+import class_train as trainer
+
+
+class TrainingGUI:
+    def __init__(self, root):
+        self.root = root
+        root.title('Learning Machine Learning')
+        root.geometry('1050x720')
+        root.minsize(850, 620)
+        self.events = Queue()
+        self.running = False
+        self.layer_vars = []
+        self.losses = []
+        self.widgets = []
+        self.vars = {}
+        root.columnconfigure(1, weight=1)
+        root.rowconfigure(0, weight=1)
+        left = ttk.Frame(root, padding=16)
+        left.grid(row=0, column=0, sticky='ns')
+        right = ttk.Frame(root, padding=16)
+        right.grid(row=0, column=1, sticky='nsew')
+        ttk.Label(left, text='Nastavení neuronové sítě', font=('Segoe UI', 16, 'bold')).pack(anchor='w', pady=(0,12))
+        architecture = ttk.LabelFrame(left, text='Architektura', padding=10)
+        architecture.pack(fill='x')
+        self.count = tk.StringVar(value=str(len(trainer.HIDDEN_LAYERS)))
+        ttk.Label(architecture, text='Počet skrytých vrstev').grid(row=0,column=0,sticky='w')
+        count_box = ttk.Combobox(architecture, textvariable=self.count, values=list(range(9)), state='readonly', width=8)
+        count_box.grid(row=0,column=1,sticky='ew')
+        count_box.bind('<<ComboboxSelected>>', lambda e: self.build_layers())
+        self.widgets.append((count_box,'readonly'))
+        self.layer_frame = ttk.Frame(architecture)
+        self.layer_frame.grid(row=1,column=0,columnspan=2,sticky='ew')
+        self.build_layers(trainer.HIDDEN_LAYERS)
+        self.field(architecture, 2, 'Aktivační funkce', 'activation_function', trainer.ACTIVATION_FUNCTION, trainer.activation_functions)
+        training = ttk.LabelFrame(left, text='Trénování', padding=10)
+        training.pack(fill='x', pady=8)
+        self.field(training,0,'Počet epoch','epochs',trainer.EPOCHS)
+        self.field(training,1,'Learning rate','learning_rate',trainer.LEARNING_RATE)
+        self.field(training,2,'Optimalizátor','optimizer',trainer.OPTIMIZER,trainer.optimizers)
+        self.field(training,3,'Ztrátová funkce','loss_function',trainer.LOSS_FUNCTION,trainer.loss_functions)
+        data = ttk.LabelFrame(left,text='Data a náhodné seedy',padding=10)
+        data.pack(fill='x')
+        self.test = tk.DoubleVar(value=trainer.TEST_SIZE*100)
+        self.split_label = ttk.Label(data)
+        self.split_label.pack(anchor='w')
+        scale = ttk.Scale(data,from_=1,to=99,variable=self.test,command=self.update_split)
+        scale.pack(fill='x')
+        self.widgets.append((scale,'normal'))
+        self.update_split()
+        seeds = ttk.Frame(data)
+        seeds.pack(fill='x')
+        self.field(seeds,0,'Seed vah a biasů','random_seed_1',trainer.RANDOM_SEED_1)
+        self.field(seeds,1,'Seed rozdělení dat','random_seed_2',trainer.RANDOM_SEED_2)
+        self.start = ttk.Button(left,text='Spustit trénování',command=self.start_training)
+        self.start.pack(fill='x',pady=12)
+        self.status = ttk.Label(right,text='Připraveno k trénování',font=('Segoe UI',14,'bold'))
+        self.status.pack(anchor='w')
+        self.progress = ttk.Progressbar(right,mode='determinate')
+        self.progress.pack(fill='x',pady=10)
+        self.result = ttk.Label(right,text='Accuracy: —   |   Test loss: —')
+        self.result.pack(anchor='w')
+        self.figure = Figure(figsize=(6,4),dpi=100)
+        self.ax = self.figure.add_subplot(111)
+        self.ax.set(xlabel='Epocha',ylabel='Loss')
+        self.line, = self.ax.plot([],[])
+        self.canvas = FigureCanvasTkAgg(self.figure,master=right)
+        self.canvas.get_tk_widget().pack(fill='both',expand=True)
+        root.protocol('WM_DELETE_WINDOW',self.close)
+        root.after(100,self.poll)
+
+    def field(self, parent, row, label, key, default, choices=None):
+        ttk.Label(parent, text=label).grid(row=row, column=0, sticky='w', pady=3, padx=(0, 8))
+        var = tk.StringVar(value=str(default))
+        self.vars[key] = var
+        if choices is None:
+            widget = ttk.Entry(parent, textvariable=var, width=20)
+            state = 'normal'
+        else:
+            widget = ttk.Combobox(parent, textvariable=var, values=list(choices), state='readonly', width=18)
+            state = 'readonly'
+        widget.grid(row=row, column=1, sticky='ew', pady=3)
+        self.widgets.append((widget, state))
+
+    def build_layers(self, defaults=None):
+        old = [v.get() for v in self.layer_vars] if defaults is None else list(defaults)
+        for widget in self.layer_frame.winfo_children():
+            widget.destroy()
+        self.layer_vars = []
+        self.layer_entries = []
+        for i in range(int(self.count.get())):
+            var = tk.StringVar(value=str(old[i] if i < len(old) else 8))
+            self.layer_vars.append(var)
+            ttk.Label(self.layer_frame, text=f'Neurony – vrstva {i + 1}').grid(row=i, column=0, sticky='w')
+            entry = ttk.Entry(self.layer_frame, textvariable=var, width=10)
+            entry.grid(row=i, column=1, pady=2)
+            self.layer_entries.append(entry)
+
+    def update_split(self, *args):
+        n = round(self.test.get())
+        self.split_label.config(text=f'Trénovací: {100 - n} %   |   Testovací: {n} %')
+
+    def settings(self):
+        v = {k: x.get() for k, x in self.vars.items()}
+        v['hidden_layers'] = [int(x.get()) for x in self.layer_vars]
+        for k in ('epochs', 'random_seed_1', 'random_seed_2'):
+            v[k] = int(v[k])
+        v['learning_rate'] = float(v['learning_rate'].replace(',', '.'))
+        v['test_size'] = round(self.test.get()) / 100
+        if not all(1 <= n <= 1024 for n in v['hidden_layers']):
+            raise ValueError('Každá vrstva musí mít 1 až 1024 neuronů.')
+        if not 1 <= v['epochs'] <= 100000:
+            raise ValueError('Počet epoch musí být 1 až 100000.')
+        if not math.isfinite(v['learning_rate']) or v['learning_rate'] <= 0:
+            raise ValueError('Learning rate musí být kladné konečné číslo.')
+        if not all(0 <= v[k] < 2 ** 32 for k in ('random_seed_1', 'random_seed_2')):
+            raise ValueError('Seed musí být mezi 0 a 4294967295.')
+        return v
+
+    def set_running(self, running):
+        self.running = running
+        for widget, state in self.widgets:
+            widget.configure(state='disabled' if running else state)
+        for widget in self.layer_entries:
+            widget.configure(state='disabled' if running else 'normal')
+        self.start.configure(state='disabled' if running else 'normal')
+
+    def start_training(self):
+        try:
+            settings = self.settings()
+        except ValueError as e:
+            messagebox.showerror('Neplatné nastavení', str(e))
+            return
+        self.set_running(True)
+        self.losses = []
+        self.line.set_data([], [])
+        self.ax.set_ylabel(settings['loss_function'])
+        self.canvas.draw_idle()
+        self.progress.configure(value=0, maximum=settings['epochs'])
+        self.status.config(text='Trénování…')
+        self.result.config(text='Accuracy: —   |   Test loss: —')
+        Thread(target=self.worker, args=(settings,), daemon=True).start()
+
+    def worker(self, settings):
+        try:
+            result = trainer.train(**settings, show_plot=False,
+                                   progress_callback=lambda e, n, l: self.events.put(('progress', e, n, l)))
+            self.events.put(('done', result))
+        except Exception as e:
+            self.events.put(('error', str(e)))
+
+    def poll(self):
+        changed = False
+        try:
+            for _ in range(2000):
+                event = self.events.get_nowait()
+                if event[0] == 'progress':
+                    _, epoch, total, loss = event
+                    self.losses.append(loss)
+                    self.progress.configure(value=epoch)
+                    self.status.config(text=f'Epocha {epoch}/{total} | Loss: {loss:.5f}')
+                    changed = True
+                elif event[0] == 'done':
+                    result = event[1]
+                    self.status.config(text='Trénování dokončeno – model uložen')
+                    self.result.config(
+                        text=f"Accuracy: {result['accuracy'] * 100:.2f} %   |   Test loss: {result['test_loss']:.5f}")
+                    self.set_running(False)
+                elif event[0] == 'error':
+                    self.status.config(text='Trénování selhalo')
+                    self.set_running(False)
+                    messagebox.showerror('Chyba trénování', event[1])
+        except Empty:
+            pass
+        if changed:
+            self.line.set_data(range(1, len(self.losses) + 1), self.losses)
+            self.ax.relim()
+            self.ax.autoscale_view()
+            self.canvas.draw_idle()
+        self.root.after(100, self.poll)
+
+    def close(self):
+        if self.running:
+            messagebox.showinfo('Trénování', 'Počkej na dokončení trénování.')
+        else:
+            self.root.destroy()
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = TrainingGUI(root)
+    root.mainloop()

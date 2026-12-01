@@ -2,7 +2,6 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as f
 import pandas as pd
-import matplotlib.pyplot as plt
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler, LabelEncoder
 import joblib
@@ -139,7 +138,19 @@ def calculate_loss(predictions, targets, krit, loss_function, num_classes):
 #------------------------------------------------------------------------------------
 # Training function
 #------------------------------------------------------------------------------------
-def train():
+def train(
+    hidden_layers=HIDDEN_LAYERS,
+    activation_function=ACTIVATION_FUNCTION,
+    epochs=EPOCHS,
+    learning_rate=LEARNING_RATE,
+    optimizer=OPTIMIZER,
+    loss_function=LOSS_FUNCTION,
+    test_size=TEST_SIZE,
+    random_seed_1=RANDOM_SEED_1,
+    random_seed_2=RANDOM_SEED_2,
+    progress_callback=None,
+    show_plot=True
+):
 
     #--------------------------------------------------------------------------------
     # Data loading from Excel file
@@ -168,13 +179,13 @@ def train():
     #--------------------------------------------------------------------------------
     # Weights and biases setting, model loading
     #--------------------------------------------------------------------------------
-    torch.manual_seed(RANDOM_SEED_1)
+    torch.manual_seed(random_seed_1)
 
     model = Model(
         num_inputs=num_inputs,
         num_classes=num_classes,
-        hidden_layers=HIDDEN_LAYERS,
-        activation_function=ACTIVATION_FUNCTION
+        hidden_layers=hidden_layers,
+        activation_function=activation_function
     )
 
     print(model)
@@ -186,8 +197,8 @@ def train():
     T_train, T_test, y_train, y_test = train_test_split(
         T,
         y,
-        test_size=TEST_SIZE,
-        random_state=RANDOM_SEED_2
+        test_size=test_size,
+        random_state=random_seed_2
     )
 
 
@@ -212,11 +223,11 @@ def train():
     #--------------------------------------------------------------------------------
     # Loss and optimizer
     #--------------------------------------------------------------------------------
-    krit = loss_functions[LOSS_FUNCTION]()
+    krit = loss_functions[loss_function]()
 
-    optimizer = optimizers[OPTIMIZER](
+    optimizer = optimizers[optimizer](
         model.parameters(),
-        lr=LEARNING_RATE
+        lr=learning_rate
     )
 
 
@@ -227,7 +238,7 @@ def train():
 
     model.train()
 
-    for epoch in range(EPOCHS):
+    for epoch in range(epochs):
 
         y_pred = model(T_train)
 
@@ -235,13 +246,15 @@ def train():
             y_pred,
             y_train,
             krit,
-            LOSS_FUNCTION,
+            loss_function,
             num_classes
         )
 
         losses.append(loss.item())
 
         print(f'Epocha {epoch + 1}: Loss = {loss.item()}')
+        if progress_callback is not None:
+            progress_callback(epoch + 1, epochs, loss.item())
 
         optimizer.zero_grad()
         loss.backward()
@@ -251,10 +264,12 @@ def train():
     #--------------------------------------------------------------------------------
     # Graph of learning
     #--------------------------------------------------------------------------------
-    plt.plot(range(1, EPOCHS + 1), losses)
-    plt.ylabel(LOSS_FUNCTION)
-    plt.xlabel('Epoch')
-    plt.show()
+    if show_plot:
+        import matplotlib.pyplot as plt
+        plt.plot(range(1, epochs + 1), losses)
+        plt.ylabel(loss_function)
+        plt.xlabel('Epoch')
+        plt.show()
 
 
     #--------------------------------------------------------------------------------
@@ -270,7 +285,7 @@ def train():
             y_pred,
             y_test,
             krit,
-            LOSS_FUNCTION,
+            loss_function,
             num_classes
         )
 
@@ -309,12 +324,15 @@ def train():
         "model_state_dict": model.state_dict(),
         "num_inputs": num_inputs,
         "num_classes": num_classes,
-        "hidden_layers": HIDDEN_LAYERS,
-        "activation_function": ACTIVATION_FUNCTION
+        "hidden_layers": hidden_layers,
+        "activation_function": activation_function
     }, "class.pt")
 
     joblib.dump(scaler, "scaler_class.pkl")
     joblib.dump(encoder, "encoder_class.pkl")
+
+    return {"losses": losses, "test_loss": test_loss.item(),
+            "accuracy": accuracy.item(), "loss_function": loss_function}
 
 
 #------------------------------------------------------------------------------------
