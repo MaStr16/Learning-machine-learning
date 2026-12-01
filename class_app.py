@@ -1,57 +1,60 @@
 import torch
-import torch.nn as nn
-import torch.nn.functional as f
 import pandas as pd
 import joblib
 
+from class_train import Model
 
-# ------------------------------------------------------------
-# Encoder loading
-# ------------------------------------------------------------
+
+#------------------------------------------------------------------------------------
+# Loading of encoder and scaler
+#------------------------------------------------------------------------------------
 encoder = joblib.load("encoder_class.pkl")
-num_classes = len(encoder.classes_)
+scaler = joblib.load("scaler_class.pkl")
 
 
 #------------------------------------------------------------------------------------
-# Architecture from training (Ctrl + C, Ctrl + V)
+# Loading of saved model configuration
 #------------------------------------------------------------------------------------
-class Model(nn.Module):
+checkpoint = torch.load(
+    "class.pt",
+    map_location="cpu",
+    weights_only=True
+)
 
-    # Layers and neurons architecture
-    def __init__(self, in_features=2, h1=16, h2=8 ,out_features=num_classes):
-        super(Model, self).__init__()
-        self.fc1 = nn.Linear(in_features=in_features,out_features=h1)
-        self.fc2 = nn.Linear(in_features=h1,out_features=h2)
-        self.out = nn.Linear(in_features=h2,out_features=out_features)
-
-    # Layer interconnection, activation function
-    def forward(self, x):
-        x = f.relu(self.fc1(x))
-        x = f.relu(self.fc2(x))
-        x = self.out(x)
-        return x
 
 #------------------------------------------------------------------------------------
 # Model creation
 #------------------------------------------------------------------------------------
-model = Model()
+model = Model(
+    num_inputs=checkpoint["num_inputs"],
+    num_classes=checkpoint["num_classes"],
+    hidden_layers=checkpoint["hidden_layers"],
+    activation_function=checkpoint["activation_function"]
+)
+
 
 #------------------------------------------------------------------------------------
 # Loading of learned weights and biases
 #------------------------------------------------------------------------------------
-model.load_state_dict(torch.load("class.pt"))
+model.load_state_dict(checkpoint["model_state_dict"])
 model.eval()
-scaler = joblib.load("scaler_class.pkl")
+
 
 #------------------------------------------------------------------------------------
 # Launch of prediction app
 #------------------------------------------------------------------------------------
 while True:
+
     try:
+
         income = float(input('Daily income: '))
         gdp = float(input('GDP per capita: '))
 
-        vstup = pd.DataFrame([[income, gdp]], columns=['Income', 'GDP'])
+        vstup = pd.DataFrame(
+            [[income, gdp]],
+            columns=['Income', 'GDP']
+        )
+
         vstup_scaled = scaler.transform(vstup)
 
         x = torch.FloatTensor(vstup_scaled)
@@ -64,10 +67,15 @@ while True:
             probabilities = torch.softmax(output, dim=1)
 
             # Class with highest probability
-            predicted_index = torch.argmax(probabilities, dim=1).item()
+            predicted_index = torch.argmax(
+                probabilities,
+                dim=1
+            ).item()
 
             # Decoding from class names to values
-            predicted_label = encoder.inverse_transform([predicted_index])[0]
+            predicted_label = encoder.inverse_transform(
+                [predicted_index]
+            )[0]
 
         print('------------------------------------------------------------------------------------')
         print(f'Life expectancy: {predicted_label} years')
