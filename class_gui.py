@@ -7,6 +7,7 @@ from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import class_train as trainer
 from class_app import PredictionGUI
+from training_detail import TrainingDetail
 
 
 class TrainingGUI:
@@ -18,6 +19,7 @@ class TrainingGUI:
         self.events = Queue()
         self.running = False
         self.prediction_window = None
+        self.detail = None
         self.layer_vars = []
         self.losses = []
         self.widgets = []
@@ -68,6 +70,7 @@ class TrainingGUI:
         self.progress.pack(fill='x',pady=10)
         self.result = ttk.Label(right,text='Accuracy: —   |   Test loss: —')
         self.result.pack(anchor='w')
+        ttk.Button(right, text='Detail trénování', command=self.show_detail).pack(anchor='w', pady=5)
         self.figure = Figure(figsize=(6,4),dpi=100)
         self.ax = self.figure.add_subplot(111)
         self.ax.set(xlabel='Epocha',ylabel='Loss')
@@ -141,6 +144,9 @@ class TrainingGUI:
             return
         if self.prediction_window is not None and self.prediction_window.winfo_exists():
             self.prediction_window.destroy()
+        if self.detail is not None and self.detail.window.winfo_exists():
+            self.detail.window.destroy()
+        self.detail = TrainingDetail(self.root, settings["epochs"])
         self.set_running(True)
         self.losses = []
         self.line.set_data([], [])
@@ -167,6 +173,7 @@ class TrainingGUI:
                 if event[0] == 'progress':
                     _, epoch, total, loss = event
                     self.losses.append(loss)
+                    self.detail.add_epoch(epoch, loss)
                     self.progress.configure(value=epoch)
                     self.status.config(text=f'Epocha {epoch}/{total} | Loss: {loss:.5f}')
                     changed = True
@@ -176,8 +183,10 @@ class TrainingGUI:
                     self.result.config(
                         text=f"Accuracy: {result['accuracy'] * 100:.2f} %   |   Test loss: {result['test_loss']:.5f}")
                     self.set_running(False)
+                    self.detail.finish(result)
                     self.open_prediction()
                 elif event[0] == 'error':
+                    self.detail.status.config(text='Trénování selhalo: ' + event[1])
                     self.status.config(text='Trénování selhalo')
                     self.set_running(False)
                     messagebox.showerror('Chyba trénování', event[1])
@@ -189,6 +198,11 @@ class TrainingGUI:
             self.ax.autoscale_view()
             self.canvas.draw_idle()
         self.root.after(100, self.poll)
+
+    def show_detail(self):
+        if self.detail is not None:
+            self.detail.window.deiconify()
+            self.detail.window.lift()
 
     def open_prediction(self):
         window = tk.Toplevel(self.root)

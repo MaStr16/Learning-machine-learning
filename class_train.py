@@ -205,6 +205,7 @@ def train(
     #--------------------------------------------------------------------------------
     # Input normalization
     #--------------------------------------------------------------------------------
+    raw_test = T_test.copy()
     scaler = StandardScaler()
 
     T_train = scaler.fit_transform(T_train)
@@ -298,6 +299,7 @@ def train(
     print("------------------------------------------------------------")
 
     good_predict = 0
+    test_predictions = []
 
     for i in range(len(T_test)):
 
@@ -308,6 +310,14 @@ def train(
         actual_label = encoder.inverse_transform([actual_index])[0]
 
         print(f"{i + 1}. Predicted: {predicted_label} | Actual: {actual_label}")
+
+        test_predictions.append({
+            "income": float(raw_test.iloc[i]["Income"]),
+            "gdp": float(raw_test.iloc[i]["GDP"]),
+            "actual": str(actual_label),
+            "predicted": str(predicted_label),
+            "correct": bool(predicted_label == actual_label)
+        })
 
         if predicted_label == actual_label:
             good_predict += 1
@@ -332,7 +342,8 @@ def train(
     joblib.dump(encoder, "encoder_class.pkl")
 
     return {"losses": losses, "test_loss": test_loss.item(),
-            "accuracy": accuracy.item(), "loss_function": loss_function}
+            "accuracy": accuracy.item(), "loss_function": loss_function,
+            "test_predictions": test_predictions}
 
 
 #------------------------------------------------------------------------------------
