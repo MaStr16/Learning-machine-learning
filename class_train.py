@@ -11,11 +11,23 @@ import joblib
 #------------------------------------------------------------------------------------
 # Settings of neural network
 #------------------------------------------------------------------------------------
-epochs = 100 # How many times I want to go through the data
-test_size = 0.2 # How big piece of data will be used for testing
-lr = 0.02 # Learning rate = How much will weights and biases be changed based on loss and optimizer
-random_seed_1 = 67 # premade seed of random numbers for creating initial weights and biases
-random_seed_2 = 69 # premade seed of random numbers for creating test batch from my data
+
+# Network architecture
+HIDDEN_LAYERS = [16, 8]
+ACTIVATION_FUNCTION = "ReLU"
+
+# Training parameters
+EPOCHS = 100
+LEARNING_RATE = 0.02
+OPTIMIZER = "Adam"
+LOSS_FUNCTION = "CrossEntropyLoss"
+
+# Data splitting
+TEST_SIZE = 0.2
+
+# Random seeds
+RANDOM_SEED_1 = 67
+RANDOM_SEED_2 = 69
 
 
 #------------------------------------------------------------------------------------
@@ -30,6 +42,8 @@ df = pd.read_excel("GDPDILEX_class.xlsx")
 T = df[['Income', 'GDP']]
 y = df['LE']
 
+num_inputs = T.shape[1]
+
 
 #------------------------------------------------------------------------------------
 # Making of output-class numbering (55 -> 0, 60 -> 1, ...)
@@ -41,36 +55,73 @@ num_classes = len(encoder.classes_)
 
 
 #------------------------------------------------------------------------------------
+# Available activation functions
+#------------------------------------------------------------------------------------
+activation_functions = {
+    "ReLU": nn.ReLU,
+    "Sigmoid": nn.Sigmoid,
+    "Tanh": nn.Tanh,
+    "LeakyReLU": nn.LeakyReLU,
+    "ELU": nn.ELU,
+    "GELU": nn.GELU,
+    "Identity": nn.Identity
+}
+
+
+#------------------------------------------------------------------------------------
 # Network
 #------------------------------------------------------------------------------------
 class Model(nn.Module):
 
-    # Layers and neurons architecture
-    def __init__(self, in_features=2, h1=16, h2=8 ,out_features=num_classes):
+    def __init__(self):
         super(Model, self).__init__()
-        self.fc1 = nn.Linear(in_features=in_features,out_features=h1)
-        self.fc2 = nn.Linear(in_features=h1,out_features=h2)
-        self.out = nn.Linear(in_features=h2,out_features=out_features)
 
-    # Layer interconnection, activation function
+        layers = []
+        previous_layer = num_inputs
+
+        # Creating hidden layers
+        for neurons in HIDDEN_LAYERS:
+
+            layers.append(
+                nn.Linear(previous_layer, neurons)
+            )
+
+            layers.append(
+                activation_functions[ACTIVATION_FUNCTION]()
+            )
+
+            previous_layer = neurons
+
+        # Creating output layer
+        layers.append(
+            nn.Linear(previous_layer, num_classes)
+        )
+
+        self.network = nn.Sequential(*layers)
+
+    # Forward propagation
     def forward(self, x):
-        x = f.relu(self.fc1(x))
-        x = f.relu(self.fc2(x))
-        x = self.out(x)
-        return x
+        return self.network(x)
 
 
 #------------------------------------------------------------------------------------
 # Weights and biases setting, model loading
 #------------------------------------------------------------------------------------
-torch.manual_seed(random_seed_1)
+torch.manual_seed(RANDOM_SEED_1)
 model = Model()
+
+print(model)
 
 
 #------------------------------------------------------------------------------------
 # Making of train and test batches
 #------------------------------------------------------------------------------------
-T_train, T_test, y_train, y_test = train_test_split(T, y, test_size=0.2, random_state=random_seed_2)
+T_train, T_test, y_train, y_test = train_test_split(
+    T,
+    y,
+    test_size=TEST_SIZE,
+    random_state=RANDOM_SEED_2
+)
 
 
 #------------------------------------------------------------------------------------
@@ -92,10 +143,60 @@ y_test = torch.LongTensor(y_test)
 
 
 #------------------------------------------------------------------------------------
-# Loss and optimizer
+# Available loss functions
 #------------------------------------------------------------------------------------
-krit = nn.CrossEntropyLoss()
-optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+loss_functions = {
+    "CrossEntropyLoss": nn.CrossEntropyLoss,
+    "NLLLoss": nn.NLLLoss,
+    "MSELoss": nn.MSELoss,
+    "L1Loss": nn.L1Loss
+}
+
+krit = loss_functions[LOSS_FUNCTION]()
+
+
+#------------------------------------------------------------------------------------
+# Loss calculation
+#------------------------------------------------------------------------------------
+def calculate_loss(predictions, targets):
+
+    if LOSS_FUNCTION == "CrossEntropyLoss":
+        return krit(predictions, targets)
+
+    elif LOSS_FUNCTION == "NLLLoss":
+        predictions = f.log_softmax(predictions, dim=1)
+        return krit(predictions, targets)
+
+    elif LOSS_FUNCTION in ["MSELoss", "L1Loss"]:
+
+        predictions = f.softmax(predictions, dim=1)
+
+        targets = f.one_hot(
+            targets,
+            num_classes=num_classes
+        ).float()
+
+        return krit(predictions, targets)
+
+    else:
+        raise ValueError("Unknown loss function")
+
+
+#------------------------------------------------------------------------------------
+# Available optimizers
+#------------------------------------------------------------------------------------
+optimizers = {
+    "Adam": torch.optim.Adam,
+    "SGD": torch.optim.SGD,
+    "AdamW": torch.optim.AdamW,
+    "RMSprop": torch.optim.RMSprop,
+    "Adagrad": torch.optim.Adagrad
+}
+
+optimizer = optimizers[OPTIMIZER](
+    model.parameters(),
+    lr=LEARNING_RATE
+)
 
 
 #------------------------------------------------------------------------------------
@@ -103,32 +204,40 @@ optimizer = torch.optim.Adam(model.parameters(), lr=lr)
 #------------------------------------------------------------------------------------
 losses = []
 
-for epoch in range(epochs):
+model.train()
+
+for epoch in range(EPOCHS):
+
     y_pred = model(T_train)
-    loss = krit(y_pred, y_train)
+    loss = calculate_loss(y_pred, y_train)
 
     losses.append(loss.item())
 
-    print(f'Epocha {epoch}: Loss = {loss.item()}')
+    print(f'Epocha {epoch + 1}: Loss = {loss.item()}')
 
     optimizer.zero_grad()
     loss.backward()
     optimizer.step()
 
+
 #------------------------------------------------------------------------------------
 # Graph of learning
 #------------------------------------------------------------------------------------
-plt.plot(range(epochs), losses)
-plt.ylabel('CrossEntropy Loss')
+plt.plot(range(1, EPOCHS + 1), losses)
+plt.ylabel(LOSS_FUNCTION)
 plt.xlabel('Epoch')
 plt.show()
+
 
 #------------------------------------------------------------------------------------
 # Evaluation of training
 #------------------------------------------------------------------------------------
+model.eval()
+
 with torch.no_grad():
+
     y_pred = model(T_test)
-    test_loss = krit(y_pred, y_test)
+    test_loss = calculate_loss(y_pred, y_test)
 
     predicted_classes = torch.argmax(y_pred, dim=1)
     accuracy = (predicted_classes == y_test).float().mean()
@@ -139,7 +248,9 @@ print(f"Accuracy: {accuracy.item() * 100:.2f} %")
 print("------------------------------------------------------------")
 
 good_predict = 0
+
 for i in range(len(T_test)):
+
     predicted_index = predicted_classes[i].item()
     actual_index = y_test[i].item()
 
@@ -147,12 +258,14 @@ for i in range(len(T_test)):
     actual_label = encoder.inverse_transform([actual_index])[0]
 
     print(f"{i + 1}. Predicted: {predicted_label} | Actual: {actual_label}")
+
     if predicted_label == actual_label:
         good_predict += 1
 
 print("------------------------------------------------------------")
-print(f'Predicted {good_predict} out of {len(T_test)}. ')
+print(f'Predicted {good_predict} out of {len(T_test)}.')
 print("------------------------------------------------------------")
+
 
 #------------------------------------------------------------------------------------
 # Saving of model, scaler and names of classes
