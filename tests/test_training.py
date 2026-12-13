@@ -5,8 +5,8 @@ import pytest
 import torch
 from sklearn.model_selection import train_test_split
 
-from class_data import Project
-from class_train import train, optimizers, loss_functions
+from dataset import Project
+from trainer import train, optimizers, loss_functions
 
 
 # =============================================================================

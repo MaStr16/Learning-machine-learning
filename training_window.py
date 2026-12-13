@@ -4,11 +4,11 @@ from threading import Thread
 from queue import Queue, Empty
 import math
 from dataclasses import replace
-from class_data import clean
+from dataset import clean
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
-import class_train as trainer
-from class_app import PredictionGUI
+import trainer as trainer
+from prediction_window import PredictionGUI
 from training_detail import TrainingDetail
 from network_preview import architecture, draw_network
 

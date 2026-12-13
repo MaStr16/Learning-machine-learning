@@ -3,9 +3,9 @@ import pandas as pd
 import pytest
 import torch
 
-from class_data import Project
-from class_train import train
-from class_app import Predictor
+from dataset import Project
+from trainer import train
+from prediction_window import Predictor
 
 
 # =============================================================================

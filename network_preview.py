@@ -1,6 +1,6 @@
 """Náhled architektury bez vytváření modelu a bez trénování."""
 from dataclasses import replace
-from class_data import clean
+from dataset import clean
 from sklearn.model_selection import train_test_split
 from matplotlib.collections import LineCollection
 import numpy as np

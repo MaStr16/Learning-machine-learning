@@ -2,8 +2,8 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import pandas as pd
 from model_dialog import choose_model
-from class_app import PredictionGUI
-from class_data import Project, load_data, clean
+from prediction_window import PredictionGUI
+from dataset import Project, load_data, clean
 
 class SetupGUI:
     def __init__(self, root, on_continue):

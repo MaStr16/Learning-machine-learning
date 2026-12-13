@@ -4,9 +4,9 @@ import pandas as pd
 import pytest
 import torch
 
-from class_data import Project, load_data, clean
-from class_train import Model, train
-from class_app import Predictor
+from dataset import Project, load_data, clean
+from trainer import Model, train
+from prediction_window import Predictor
 
 
 # =============================================================================
@@ -161,7 +161,7 @@ def test_invalid_project_does_not_save_model(tmp_path, task):
 @pytest.mark.parametrize('running', [False, True])
 def test_back_to_data_selection(running):
     from unittest.mock import Mock
-    from class_gui import TrainingGUI
+    from training_window import TrainingGUI
 
     # Skutečné metody GUI, ale simulované objekty Tkinteru.
     gui = TrainingGUI.__new__(TrainingGUI)

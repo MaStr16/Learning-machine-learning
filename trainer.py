@@ -142,7 +142,7 @@ def train(project, hidden_layers=HIDDEN_LAYERS, activation_function=ACTIVATION_F
           epochs=EPOCHS, learning_rate=LEARNING_RATE, optimizer=OPTIMIZER,
           loss_function=LOSS_FUNCTION, test_size=TEST_SIZE, random_seed_1=RANDOM_SEED_1,
           random_seed_2=RANDOM_SEED_2, progress_callback=None, show_plot=False):
-    from class_data import clean
+    from dataset import clean
     from sklearn.compose import ColumnTransformer
     from sklearn.pipeline import make_pipeline
     from sklearn.impute import SimpleImputer

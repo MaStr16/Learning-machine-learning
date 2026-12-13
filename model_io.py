@@ -6,8 +6,8 @@ import os
 import joblib
 import pandas as pd
 import torch
-from class_train import Model, activation_functions
-from class_data import Project
+from trainer import Model, activation_functions
+from dataset import Project
 
 
 def export_model(bundle, path):

@@ -2,7 +2,7 @@ import pytest
 import torch
 from torch import nn
 
-from class_train import Model, activation_functions
+from trainer import Model, activation_functions
 
 
 # =============================================================================
