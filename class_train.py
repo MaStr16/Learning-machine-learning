@@ -148,6 +148,8 @@ def train(project, hidden_layers=HIDDEN_LAYERS, activation_function=ACTIVATION_F
     from sklearn.impute import SimpleImputer
     from sklearn.preprocessing import OneHotEncoder
     import numpy as np
+    if project.task not in ('classification', 'regression'):
+        raise ValueError('Vyber klasifikaci nebo regresi.')
     df = clean(project)
     X = df[project.inputs]
     a,b = train_test_split(np.arange(len(df)), test_size=test_size, random_state=random_seed_2)

@@ -1,7 +1,7 @@
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import pandas as pd
-from class_data import Project, load_data, detect_task, clean
+from class_data import Project, load_data, clean
 
 class SetupGUI:
     def __init__(self, root, on_continue):
@@ -25,7 +25,6 @@ class SetupGUI:
         for title in ['Vstupy (X)','Výstupy (y)']:
             b=ttk.LabelFrame(r,text=title); b.pack(side='left',fill='both',expand=True,padx=4)
             l=tk.Listbox(b,selectmode='extended',exportselection=False,height=9); l.pack(side='left',fill='both',expand=True); s=ttk.Scrollbar(b,command=l.yview); s.pack(side='right',fill='y'); l.configure(yscrollcommand=s.set); self.lists.append(l)
-        self.task=tk.StringVar(value='Auto'); ttk.Combobox(f,textvariable=self.task,values=['Auto','classification','regression'],state='readonly').pack(anchor='w',pady=5)
         ttk.Label(f,text='3. Vzhled predikčního okna',font=('Segoe UI',14,'bold')).pack(anchor='w')
         self.names=[]
         for label,default in [('Název okna','Predikce'),('Hlavní nadpis','Predikce modelu'),('Text tlačítka','Vypočítat predikci')]:
@@ -55,14 +54,13 @@ class SetupGUI:
             if self.data is None: raise ValueError('Nejprve načti data.')
             inputs,outputs=[[l.get(i) for i in l.curselection()] for l in self.lists]
             if not inputs or not outputs or set(inputs)&set(outputs): raise ValueError('Vyber neprázdné a nepřekrývající se vstupy a výstupy.')
-            task=self.task.get(); task=detect_task(self.data,outputs) if task=='Auto' else task
-            p=Project(self.data,inputs,outputs,task,*(v.get() for v in self.names),{})
+            p=Project(self.data,inputs,outputs,None,*(v.get() for v in self.names),{})
             clean(p)
         except Exception as e: messagebox.showerror('Konfigurace',str(e),parent=self.root); return
         w=tk.Toplevel(self.root); w.title('Popisky sloupců'); w.geometry('520x500'); w.grab_set()
         canvas=tk.Canvas(w); canvas.pack(side='left',fill='both',expand=True); s=ttk.Scrollbar(w,command=canvas.yview); s.pack(side='right',fill='y'); canvas.configure(yscrollcommand=s.set)
         f=ttk.Frame(canvas,padding=12); canvas.create_window((0,0),window=f,anchor='nw'); f.bind('<Configure>',lambda e: canvas.configure(scrollregion=canvas.bbox('all')))
-        ttk.Label(f,text=f'Typ úlohy: {task}').pack(anchor='w'); vs={}
+        vs={}
         for c in inputs+outputs:
             ttk.Label(f,text=c).pack(anchor='w'); vs[c]=tk.StringVar(value=c); ttk.Entry(f,textvariable=vs[c],width=45).pack(fill='x')
         def go():

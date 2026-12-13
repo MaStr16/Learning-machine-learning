@@ -7,7 +7,7 @@ class Project:
     data: pd.DataFrame
     inputs: list
     outputs: list
-    task: str
+    task: str | None
     title: str
     heading: str
     button: str
@@ -18,10 +18,10 @@ def load_data(path, sheet=0, separator=None, decimal='.', encoding='utf-8-sig'):
         return pd.read_csv(path, sep=separator, engine='python', decimal=decimal, encoding=encoding)
     return pd.read_excel(path, sheet_name=sheet)
 
-def detect_task(data, outputs):
-    return 'regression' if all(pd.api.types.is_numeric_dtype(data[c]) and data[c].nunique()>20 for c in outputs) else 'classification'
-
 def clean(project):
+    # None znamená, že typ úlohy zatím nebyl vybrán.
+    if project.task not in (None, 'classification', 'regression'):
+        raise ValueError('Neplatný typ úlohy.')
     df = project.data[project.inputs + project.outputs].copy()
     df = df.replace([np.inf, -np.inf], np.nan).dropna(subset=project.outputs)
     for c in project.inputs:

@@ -3,6 +3,8 @@ from tkinter import ttk, messagebox
 from threading import Thread
 from queue import Queue, Empty
 import math
+from dataclasses import replace
+from class_data import clean
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import class_train as trainer
@@ -49,7 +51,10 @@ class TrainingGUI:
         self.field(training,0,'Počet epoch','epochs',trainer.EPOCHS)
         self.field(training,1,'Learning rate','learning_rate',trainer.LEARNING_RATE)
         self.field(training,2,'Optimalizátor','optimizer',trainer.OPTIMIZER,trainer.optimizers)
-        self.field(training,3,'Ztrátová funkce','loss_function',trainer.LOSS_FUNCTION if project.task == 'classification' else 'MSELoss', trainer.loss_functions if project.task == 'classification' else ['MSELoss','L1Loss'])
+        # Typ úlohy volí uživatel, nikoliv heuristika nad datasetem.
+        self.task_box = self.field(training,3,'Typ úlohy','task','', ['classification','regression'])
+        self.loss_box = self.field(training,4,'Ztrátová funkce','loss_function','', [])
+        self.task_box.bind('<<ComboboxSelected>>', self.update_loss_choices)
         data = ttk.LabelFrame(left,text='Data a náhodné seedy',padding=10)
         data.pack(fill='x')
         self.test = tk.DoubleVar(value=trainer.TEST_SIZE*100)
@@ -93,6 +98,14 @@ class TrainingGUI:
             state = 'readonly'
         widget.grid(row=row, column=1, sticky='ew', pady=3)
         self.widgets.append((widget, state))
+        return widget
+
+    def update_loss_choices(self, event=None):
+        # Při změně úlohy nastavíme kompatibilní výchozí loss.
+        task = self.vars['task'].get()
+        choices = list(trainer.loss_functions) if task == 'classification' else ['MSELoss', 'L1Loss']
+        self.loss_box.configure(values=choices)
+        self.vars['loss_function'].set(trainer.LOSS_FUNCTION if task == 'classification' else 'MSELoss')
 
     def build_layers(self, defaults=None):
         old = [v.get() for v in self.layer_vars] if defaults is None else list(defaults)
@@ -114,6 +127,8 @@ class TrainingGUI:
 
     def settings(self):
         v = {k: x.get() for k, x in self.vars.items()}
+        if v['task'] not in ('classification', 'regression'):
+            raise ValueError('Vyber klasifikaci nebo regresi.')
         v['hidden_layers'] = [int(x.get()) for x in self.layer_vars]
         for k in ('epochs', 'random_seed_1', 'random_seed_2'):
             v[k] = int(v[k])
@@ -140,14 +155,17 @@ class TrainingGUI:
     def start_training(self):
         try:
             settings = self.settings()
-        except ValueError as e:
+            # Samostatná konfigurace pro tento běh, bez změny starého modelu.
+            project = replace(self.project, task=settings.pop('task'))
+            clean(project)
+        except (ValueError, KeyError) as e:
             messagebox.showerror('Neplatné nastavení', str(e))
             return
         if self.prediction_window is not None and self.prediction_window.winfo_exists():
             self.prediction_window.destroy()
         if self.detail is not None and self.detail.window.winfo_exists():
             self.detail.window.destroy()
-        self.detail = TrainingDetail(self.root, settings["epochs"], self.project)
+        self.detail = TrainingDetail(self.root, settings["epochs"], project)
         self.set_running(True)
         self.losses = []
         self.line.set_data([], [])
@@ -156,11 +174,11 @@ class TrainingGUI:
         self.progress.configure(value=0, maximum=settings['epochs'])
         self.status.config(text='Trénování…')
         self.result.config(text='Metrika: —   |   Test loss: —')
-        Thread(target=self.worker, args=(settings,), daemon=True).start()
+        Thread(target=self.worker, args=(project, settings), daemon=True).start()
 
-    def worker(self, settings):
+    def worker(self, project, settings):
         try:
-            result = trainer.train(self.project, **settings, show_plot=False,
+            result = trainer.train(project, **settings, show_plot=False,
                                    progress_callback=lambda e, n, l: self.events.put(('progress', e, n, l)))
             self.events.put(('done', result))
         except Exception as e:
