@@ -5,6 +5,7 @@ from tkinter import ttk
 class TrainingDetail:
     def __init__(self, root, epochs, project):
         self.window = tk.Toplevel(root)
+        self.window.withdraw()  # Zobrazí se až na žádost uživatele.
         self.window.title('Detail trénování neuronové sítě')
         self.window.geometry('850x560')
         self.window.protocol('WM_DELETE_WINDOW', self.window.withdraw)
@@ -52,4 +53,4 @@ class TrainingDetail:
         for i, row in enumerate(result['test_predictions'], 1):
             correct = row['correct']
             self.test_table.insert('', 'end', values=[i]+row['inputs']+row['actual']+row['predicted']+['—' if correct is None else ('Správně' if correct else 'Chybně')], tags=() if correct is None else ('correct' if correct else 'wrong',))
-        self.window.deiconify()
+        # Dokončení trénování nemění viditelnost okna.
