@@ -8,7 +8,22 @@ class SetupGUI:
         self.root, self.on_continue = root, on_continue
         self.data = None
         root.title('Learning Machine Learning – nový projekt')
-        root.geometry('900x760')
+
+        # Window dimensions
+        width = 900
+        height = 760
+
+        # Screen dimensions
+        screen_width = root.winfo_screenwidth()
+        screen_height = root.winfo_screenheight()
+
+        # Calculate the center position
+        x = (screen_width - width) // 2
+        y = (screen_height - height) // 2
+
+        # Set window size and position
+        root.geometry(f'{width}x{height}+{x}+{y}')
+
         f = ttk.Frame(root, padding=16); f.pack(fill='both', expand=True)
         self.path = tk.StringVar(); self.sheet = tk.StringVar(); self.sep = tk.StringVar(value='Auto'); self.decimal = tk.StringVar(value='.'); self.encoding = tk.StringVar(value='utf-8-sig')
         ttk.Label(f,text='1. Zdrojová data',font=('Segoe UI',14,'bold')).pack(anchor='w')

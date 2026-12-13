@@ -10,6 +10,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import class_train as trainer
 from class_app import PredictionGUI
 from training_detail import TrainingDetail
+from network_preview import architecture, draw_network
 
 
 class TrainingGUI:
@@ -23,6 +24,7 @@ class TrainingGUI:
         self.running = False
         self.prediction_window = None
         self.detail = None
+        self.preview_job = None
         self.layer_vars = []
         self.losses = []
         self.widgets = []
@@ -79,10 +81,13 @@ class TrainingGUI:
         ttk.Button(right, text='Detail trénování', command=self.show_detail).pack(anchor='w', pady=5)
         self.figure = Figure(figsize=(6,4),dpi=100)
         self.ax = self.figure.add_subplot(111)
-        self.ax.set(xlabel='Epocha',ylabel='Loss')
-        self.line, = self.ax.plot([],[])
+        self.line = None
         self.canvas = FigureCanvasTkAgg(self.figure,master=right)
         self.canvas.get_tk_widget().pack(fill='both',expand=True)
+        for key in ('activation_function', 'task', 'random_seed_2'):
+            self.vars[key].trace_add('write', self.schedule_preview)
+        self.test.trace_add('write', self.schedule_preview)
+        self.show_preview()
         root.protocol('WM_DELETE_WINDOW',self.close)
         root.after(100,self.poll)
 
@@ -116,10 +121,38 @@ class TrainingGUI:
         for i in range(int(self.count.get())):
             var = tk.StringVar(value=str(old[i] if i < len(old) else 8))
             self.layer_vars.append(var)
+            var.trace_add('write', self.schedule_preview)
             ttk.Label(self.layer_frame, text=f'Neurony – vrstva {i + 1}').grid(row=i, column=0, sticky='w')
             entry = ttk.Entry(self.layer_frame, textvariable=var, width=10)
             entry.grid(row=i, column=1, pady=2)
             self.layer_entries.append(entry)
+        self.schedule_preview()
+
+    def schedule_preview(self, *args):
+        # Během inicializace a trénování graf nepřekreslujeme.
+        if not hasattr(self, 'canvas') or self.running:
+            return
+        if self.preview_job is not None:
+            self.root.after_cancel(self.preview_job)
+        self.preview_job = self.root.after(250, self.show_preview)
+
+    def show_preview(self):
+        self.preview_job = None
+        if self.running:
+            return
+        try:
+            layers = architecture(self.project, [int(v.get()) for v in self.layer_vars],
+                                  self.vars['task'].get() or None,
+                                  round(self.test.get()) / 100,
+                                  int(self.vars['random_seed_2'].get()))
+            draw_network(self.ax, layers, self.vars['task'].get(),
+                         self.vars['activation_function'].get())
+        except (ValueError, KeyError) as exc:
+            self.ax.clear()
+            self.ax.set_axis_off()
+            self.ax.text(.5, .5, str(exc), ha='center', va='center',
+                         wrap=True, transform=self.ax.transAxes)
+        self.canvas.draw_idle()
 
     def update_split(self, *args):
         n = round(self.test.get())
@@ -168,7 +201,13 @@ class TrainingGUI:
         self.detail = TrainingDetail(self.root, settings["epochs"], project)
         self.set_running(True)
         self.losses = []
-        self.line.set_data([], [])
+        if self.preview_job is not None:
+            self.root.after_cancel(self.preview_job)
+            self.preview_job = None
+        self.ax.clear()
+        self.ax.set_axis_on()
+        self.ax.set_xlabel('Epocha')
+        self.line, = self.ax.plot([], [])
         self.ax.set_ylabel(settings['loss_function'])
         self.canvas.draw_idle()
         self.progress.configure(value=0, maximum=settings['epochs'])
