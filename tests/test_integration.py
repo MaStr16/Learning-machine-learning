@@ -152,3 +152,44 @@ def test_invalid_project_does_not_save_model(tmp_path, task):
         run_training(project)
     assert not (tmp_path / 'class.pt').exists()
     assert not (tmp_path / 'project_metadata.pkl').exists()
+
+
+# =============================================================================
+# NÁVRAT NA VÝBĚR DAT (bez grafického displeje)
+# =============================================================================
+
+@pytest.mark.parametrize('running', [False, True])
+def test_back_to_data_selection(running):
+    from unittest.mock import Mock
+    from class_gui import TrainingGUI
+
+    # Skutečné metody GUI, ale simulované objekty Tkinteru.
+    gui = TrainingGUI.__new__(TrainingGUI)
+    gui.root = Mock()
+    gui.running = running
+    gui.active = True
+    gui.on_back = Mock()
+    gui.poll_job = 'poll'
+    gui.preview_job = 'preview'
+    gui.prediction_window = Mock()
+    gui.detail = Mock()
+    gui.go_back()
+
+    if running:
+        # Během trénování návrat nesmí zrušit běžící úlohu.
+        gui.on_back.assert_not_called()
+        gui.root.after_cancel.assert_not_called()
+        assert gui.active
+    else:
+        # Po návratu nesmějí zůstat staré callbacky ani pomocná okna.
+        assert not gui.active
+        assert gui.poll_job is None and gui.preview_job is None
+        assert [c.args for c in gui.root.after_cancel.call_args_list] == [('poll',), ('preview',)]
+        gui.prediction_window.destroy.assert_called_once()
+        gui.detail.window.destroy.assert_called_once()
+        gui.on_back.assert_called_once()
+        # Opakovaný návrat ani opožděný poll už nesmí nic spustit.
+        gui.go_back()
+        gui.poll()
+        gui.on_back.assert_called_once()
+        gui.root.after.assert_not_called()

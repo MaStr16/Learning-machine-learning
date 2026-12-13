@@ -14,7 +14,10 @@ from network_preview import architecture, draw_network
 
 
 class TrainingGUI:
-    def __init__(self, root, project):
+    def __init__(self, root, project, on_back=None):
+        self.on_back = on_back
+        self.poll_job = None
+        self.active = True
         self.project = project
         self.root = root
         root.title('Learning Machine Learning')
@@ -72,6 +75,10 @@ class TrainingGUI:
         self.field(seeds,1,'Seed rozdělení dat','random_seed_2',trainer.RANDOM_SEED_2)
         self.start = ttk.Button(left,text='Spustit trénování',command=self.start_training)
         self.start.pack(fill='x',pady=12)
+        self.back = ttk.Button(left, text='Zpět na výběr dat', command=self.go_back)
+        self.back.pack(fill='x')
+        if on_back is None:
+            self.back.configure(state='disabled')
         self.status = ttk.Label(right,text='Připraveno k trénování',font=('Segoe UI',14,'bold'))
         self.status.pack(anchor='w')
         self.progress = ttk.Progressbar(right,mode='determinate')
@@ -89,7 +96,7 @@ class TrainingGUI:
         self.test.trace_add('write', self.schedule_preview)
         self.show_preview()
         root.protocol('WM_DELETE_WINDOW',self.close)
-        root.after(100,self.poll)
+        self.poll_job = root.after(100,self.poll)
 
     def field(self, parent, row, label, key, default, choices=None):
         ttk.Label(parent, text=label).grid(row=row, column=0, sticky='w', pady=3, padx=(0, 8))
@@ -130,7 +137,7 @@ class TrainingGUI:
 
     def schedule_preview(self, *args):
         # Během inicializace a trénování graf nepřekreslujeme.
-        if not hasattr(self, 'canvas') or self.running:
+        if not self.active or not hasattr(self, 'canvas') or self.running:
             return
         if self.preview_job is not None:
             self.root.after_cancel(self.preview_job)
@@ -138,7 +145,7 @@ class TrainingGUI:
 
     def show_preview(self):
         self.preview_job = None
-        if self.running:
+        if not self.active or self.running:
             return
         try:
             layers = architecture(self.project, [int(v.get()) for v in self.layer_vars],
@@ -184,6 +191,7 @@ class TrainingGUI:
         for widget in self.layer_entries:
             widget.configure(state='disabled' if running else 'normal')
         self.start.configure(state='disabled' if running else 'normal')
+        self.back.configure(state='disabled' if running or self.on_back is None else 'normal')
 
     def start_training(self):
         try:
@@ -224,6 +232,9 @@ class TrainingGUI:
             self.events.put(('error', str(e)))
 
     def poll(self):
+        self.poll_job = None
+        if not self.active:
+            return
         changed = False
         try:
             for _ in range(2000):
@@ -255,7 +266,8 @@ class TrainingGUI:
             self.ax.relim()
             self.ax.autoscale_view()
             self.canvas.draw_idle()
-        self.root.after(100, self.poll)
+        if self.active:
+            self.poll_job = self.root.after(100, self.poll)
 
     def show_detail(self):
         if self.detail is not None:
@@ -272,10 +284,30 @@ class TrainingGUI:
             return
         self.prediction_window = window
 
+    def dispose(self):
+        # Zastavíme callbacky staré obrazovky před zničením widgetů.
+        self.active = False
+        for name in ('poll_job', 'preview_job'):
+            job = getattr(self, name)
+            if job is not None:
+                self.root.after_cancel(job)
+                setattr(self, name, None)
+        for window in (self.prediction_window,
+                       self.detail.window if self.detail is not None else None):
+            if window is not None and window.winfo_exists():
+                window.destroy()
+
+    def go_back(self):
+        if self.running or not self.active or self.on_back is None:
+            return
+        self.dispose()
+        self.on_back()
+
     def close(self):
         if self.running:
             messagebox.showinfo('Trénování', 'Počkej na dokončení trénování.')
         else:
+            self.dispose()
             self.root.destroy()
 
 if __name__ == '__main__':
