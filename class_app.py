@@ -1,8 +1,10 @@
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
 import pandas as pd
 import torch
 import math
+from model_io import export_model
+from model_dialog import choose_model
 
 class Predictor:
     def __init__(self, bundle):
@@ -26,6 +28,7 @@ class Predictor:
 
 class PredictionGUI:
     def __init__(self, root, bundle):
+        self.frame_widgets = []
         self.root=root; self.predictor=Predictor(bundle); self.project=p=bundle['project']
         root.title(p.title); root.geometry('650x700')
         canvas=tk.Canvas(root); canvas.pack(side='left',fill='both',expand=True)
@@ -34,7 +37,7 @@ class PredictionGUI:
         ttk.Label(f,text=p.heading,font=('Segoe UI',18,'bold'),wraplength=550).pack(anchor='w')
         self.vars={}
         for c in p.inputs:
-            ttk.Label(f,text=p.labels[c]).pack(anchor='w',pady=(8,0)); v=tk.StringVar(); self.vars[c]=v
+            ttk.Label(f,text=p.labels.get(c,c)).pack(anchor='w',pady=(8,0)); v=tk.StringVar(); self.vars[c]=v
             if c in bundle['numeric']: ttk.Entry(f,textvariable=v).pack(fill='x')
             else:
                 cats=bundle['prep'].named_transformers_['category'].named_steps['onehotencoder'].categories_
@@ -45,11 +48,23 @@ class PredictionGUI:
         self.tree=ttk.Treeview(f,columns=('output','class','prob'),show='headings',height=10)
         for c,t in [('output','Výstup'),('class','Třída'),('prob','Softmax (%)')]: self.tree.heading(c,text=t); self.tree.column(c,width=150)
         if p.task=='classification': self.tree.pack(fill='x',pady=10)
+        ttk.Button(f,text='Exportovat model',command=self.export).pack(fill='x',pady=(12,3))
+        ttk.Button(f,text='Importovat model',command=lambda: choose_model(root,self.replace_model)).pack(fill='x')
+        self.frame_widgets = [canvas, scroll]
         root.bind('<Return>',lambda e:self.predict())
+    def export(self):
+        path=filedialog.asksaveasfilename(parent=self.root,defaultextension='.lml',filetypes=[('LML model','*.lml')])
+        if not path: return
+        try: export_model(self.predictor.bundle,path)
+        except Exception as exc: messagebox.showerror('Export modelu',str(exc),parent=self.root); return
+        messagebox.showinfo('Export modelu','Model byl uložen.',parent=self.root)
+    def replace_model(self,bundle):
+        for widget in self.frame_widgets: widget.destroy()
+        self.__init__(self.root,bundle)
     def predict(self):
         try: results=self.predictor.predict({c:v.get() for c,v in self.vars.items()})
         except Exception as e: messagebox.showerror('Predikce',str(e),parent=self.root); return
-        self.result.config(text='\n'.join(f'{self.project.labels[c]}: {v:.6g}' if self.project.task=='regression' else f'{self.project.labels[c]}: {v} ({max(p for _,p in probs):.2%})' for c,(v,probs) in zip(self.project.outputs,results)))
+        self.result.config(text='\n'.join(f'{self.project.labels.get(c,c)}: {v:.6g}' if self.project.task=='regression' else f'{self.project.labels.get(c,c)}: {v} ({max(p for _,p in probs):.2%})' for c,(v,probs) in zip(self.project.outputs,results)))
         self.tree.delete(*self.tree.get_children())
         for c,(_,probs) in zip(self.project.outputs,results):
-            for label,prob in probs: self.tree.insert('','end',values=(self.project.labels[c],label,f'{prob*100:.2f}'))
+            for label,prob in probs: self.tree.insert('','end',values=(self.project.labels.get(c,c),label,f'{prob*100:.2f}'))

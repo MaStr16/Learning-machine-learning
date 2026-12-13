@@ -1,6 +1,8 @@
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import pandas as pd
+from model_dialog import choose_model
+from class_app import PredictionGUI
 from class_data import Project, load_data, clean
 
 class SetupGUI:
@@ -33,6 +35,7 @@ class SetupGUI:
             ttk.Label(r,text=label).pack(side='left'); w=ttk.Combobox(r,textvariable=var,values=values,width=12,state='readonly'); w.pack(side='left',padx=4)
             if label=='List': self.sheet_box=w
         ttk.Button(r,text='Načíst',command=self.load).pack(side='left')
+        ttk.Button(f,text='Importovat natrénovaný model',command=lambda: choose_model(root,self.open_model)).pack(anchor='w',pady=4)
         self.info=ttk.Label(f,text='Vyber soubor.'); self.info.pack(anchor='w')
         ttk.Label(f,text='2. Vstupy a výstupy (Ctrl / Shift pro více sloupců)',font=('Segoe UI',14,'bold')).pack(anchor='w',pady=8)
         r=ttk.Frame(f); r.pack(fill='both',expand=True)
@@ -45,6 +48,9 @@ class SetupGUI:
         for label,default in [('Název okna','Predikce'),('Hlavní nadpis','Predikce modelu'),('Text tlačítka','Vypočítat predikci')]:
             r=ttk.Frame(f); r.pack(fill='x',pady=3); ttk.Label(r,text=label,width=20).pack(side='left'); v=tk.StringVar(value=default); ttk.Entry(r,textvariable=v).pack(side='left',fill='x',expand=True); self.names.append(v)
         ttk.Button(f,text='Pokračovat – popisky sloupců',command=self.finish).pack(fill='x',pady=10)
+    def open_model(self,bundle):
+        window=tk.Toplevel(self.root)
+        PredictionGUI(window,bundle)
     def browse(self):
         p=filedialog.askopenfilename(filetypes=[('Tabulková data','*.xlsx *.xls *.csv'),('Vše','*.*')]);
         if not p: return

@@ -193,3 +193,36 @@ def test_back_to_data_selection(running):
         gui.poll()
         gui.on_back.assert_called_once()
         gui.root.after.assert_not_called()
+
+
+@pytest.mark.parametrize('task', ['classification', 'regression'])
+def test_export_import_model(tmp_path, task):
+    # Export musí fungovat bez původního datasetu a zachovat predikce.
+    from model_io import export_model, import_model, rename_model
+    project = make_project(make_dataset(task), ['Y', 'Z'])
+    project.task = task
+    bundle = run_training(project)['bundle']
+    values = {'X':'0.75','Category':'A'}
+    expected = Predictor(bundle).predict(values)
+    path = tmp_path / 'model.lml'
+    export_model(bundle, path)
+    loaded = import_model(path)
+    assert loaded['project'].data.empty
+    assert Predictor(loaded).predict(values) == expected
+    # Změna popisků nesmí změnit interní názvy ani predikci.
+    renamed = rename_model(loaded, {'X':'Nový vstup','Y':'Nový výstup'}, 'Nový model','Nadpis','Predikovat')
+    assert renamed['project'].inputs == project.inputs
+    assert renamed['project'].labels['X'] == 'Nový vstup'
+    assert renamed['project'].labels['Y'] == 'Nový výstup'
+    assert Predictor(renamed).predict(values) == expected
+    assert loaded['project'].labels == project.labels
+    export_model(renamed,path)
+    assert import_model(path)['project'].title == 'Nový model'
+
+
+def test_import_invalid_version(tmp_path):
+    from model_io import import_model
+    path = tmp_path / 'invalid.lml'
+    joblib.dump({'version': 999},path)
+    with pytest.raises(ValueError,match='Nepodporovaný'):
+        import_model(path)
