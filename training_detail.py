@@ -3,7 +3,7 @@ from tkinter import ttk
 
 
 class TrainingDetail:
-    def __init__(self, root, epochs):
+    def __init__(self, root, epochs, project):
         self.window = tk.Toplevel(root)
         self.window.title('Detail trénování neuronové sítě')
         self.window.geometry('850x560')
@@ -19,7 +19,7 @@ class TrainingDetail:
         tabs = ttk.Notebook(frame)
         tabs.pack(fill='both', expand=True)
         self.loss_table = self.table(tabs, 'Průběh trénování', ('Epocha', 'Loss', 'Změna loss'))
-        self.test_table = self.table(tabs, 'Testovací data', ('#', 'Income', 'GDP', 'Skutečnost', 'Predikce', 'Výsledek'))
+        self.test_table = self.table(tabs, 'Testovací data', ['#'] + ['X: '+c for c in project.inputs] + ['Skutečnost: '+c for c in project.outputs] + ['Predikce: '+c for c in project.outputs] + ['Výsledek'])
         self.test_table.tag_configure('correct', foreground='#16743b')
         self.test_table.tag_configure('wrong', foreground='#b42318')
 
@@ -30,6 +30,9 @@ class TrainingDetail:
         scroll = ttk.Scrollbar(frame, orient='vertical', command=tree.yview)
         tree.configure(yscrollcommand=scroll.set)
         scroll.pack(side='right', fill='y')
+        horizontal = ttk.Scrollbar(frame, orient='horizontal', command=tree.xview)
+        horizontal.pack(side='bottom', fill='x')
+        tree.configure(xscrollcommand=horizontal.set)
         tree.pack(fill='both', expand=True)
         for column in columns:
             tree.heading(column, text=column)
@@ -45,8 +48,8 @@ class TrainingDetail:
 
     def finish(self, result):
         self.status.config(text='Trénování dokončeno')
-        self.summary.config(text=f"Poslední training loss: {result['losses'][-1]:.6f} | Test loss: {result['test_loss']:.6f} | Accuracy: {result['accuracy']:.2%}")
+        self.summary.config(text=f"Poslední training loss: {result['losses'][-1]:.6f} | Test loss: {result['test_loss']:.6f} | {result['metric']}")
         for i, row in enumerate(result['test_predictions'], 1):
             correct = row['correct']
-            self.test_table.insert('', 'end', values=(i, f"{row['income']:g}", f"{row['gdp']:g}", row['actual'], row['predicted'], 'Správně' if correct else 'Chybně'), tags=('correct' if correct else 'wrong',))
+            self.test_table.insert('', 'end', values=[i]+row['inputs']+row['actual']+row['predicted']+['—' if correct is None else ('Správně' if correct else 'Chybně')], tags=() if correct is None else ('correct' if correct else 'wrong',))
         self.window.deiconify()

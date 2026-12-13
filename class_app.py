@@ -1,96 +1,55 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
-import math
-import torch
 import pandas as pd
-import joblib
-from class_train import Model
-
+import torch
+import math
 
 class Predictor:
-    def __init__(self):
-        self.encoder = joblib.load('encoder_class.pkl')
-        self.scaler = joblib.load('scaler_class.pkl')
-        checkpoint = torch.load('class.pt', map_location='cpu', weights_only=True)
-        self.model = Model(
-            num_inputs=checkpoint['num_inputs'],
-            num_classes=checkpoint['num_classes'],
-            hidden_layers=checkpoint['hidden_layers'],
-            activation_function=checkpoint['activation_function']
-        )
-        self.model.load_state_dict(checkpoint['model_state_dict'])
-        self.model.eval()
-
-    def predict(self, income, gdp):
-        if not all(math.isfinite(v) and v >= 0 for v in (income, gdp)):
-            raise ValueError('Zadej konečné nezáporné hodnoty.')
-        data = pd.DataFrame([[income, gdp]], columns=['Income', 'GDP'])
-        x = torch.FloatTensor(self.scaler.transform(data))
-        with torch.no_grad():
-            probabilities = torch.softmax(self.model(x), dim=1)[0]
-        if not torch.isfinite(probabilities).all():
-            raise ValueError('Model vrátil neplatné hodnoty.')
-        index = probabilities.argmax().item()
-        return self.encoder.classes_[index], probabilities.tolist()
-
+    def __init__(self, bundle):
+        self.bundle=bundle
+    def predict(self, values):
+        b=self.bundle; p=b['project']; row={}
+        for c in p.inputs:
+            v=values[c]
+            if c in b['numeric']:
+                v=float(v.replace(',','.'))
+                if not math.isfinite(v): raise ValueError(f'Neplatná hodnota: {c}')
+            row[c]=v
+        x=torch.tensor(b['prep'].transform(pd.DataFrame([row])),dtype=torch.float32)
+        with torch.no_grad(): pred=b['model'](x)[0]
+        if not torch.isfinite(pred).all(): raise ValueError('Neplatná predikce.')
+        if p.task=='regression': return [(float(v),[]) for v in pred]
+        results=[]
+        for e,part in zip(b['encoders'],pred.split(b['sizes'])):
+            probs=part.softmax(0).tolist(); results.append((e.classes_[part.argmax().item()],list(zip(e.classes_,probs))))
+        return results
 
 class PredictionGUI:
-    def __init__(self, root):
-        self.root = root
-        self.predictor = Predictor()
-        root.title('Predikce délky života')
-        root.geometry('540x620')
-        root.minsize(420, 450)
-        frame = ttk.Frame(root, padding=20)
-        frame.pack(fill='both', expand=True)
-        ttk.Label(frame, text='Predikce délky života', font=('Segoe UI', 18, 'bold')).pack(anchor='w')
-        ttk.Label(frame, text='Natrénovaný model načten').pack(anchor='w', pady=(0, 15))
-        self.income = tk.StringVar()
-        self.gdp = tk.StringVar()
-        for label, var in [('Denní příjem (Daily income)', self.income),
-                           ('HDP na obyvatele (GDP per capita)', self.gdp)]:
-            ttk.Label(frame, text=label).pack(anchor='w')
-            ttk.Entry(frame, textvariable=var).pack(fill='x', pady=(3, 10))
-        ttk.Button(frame, text='Vypočítat predikci', command=self.predict).pack(fill='x')
-        self.result = ttk.Label(frame, text='—', font=('Segoe UI', 22, 'bold'))
-        self.result.pack(pady=(15, 2))
-        self.confidence = ttk.Label(frame, text='')
-        self.confidence.pack(pady=(0, 12))
-        ttk.Label(frame, text='Pravděpodobnosti jednotlivých tříd').pack(anchor='w')
-        table = ttk.Frame(frame)
-        table.pack(fill='both', expand=True)
-        self.tree = ttk.Treeview(table, columns=('label', 'probability'), show='headings')
-        self.tree.heading('label', text='Délka života')
-        self.tree.heading('probability', text='Softmax (%)')
-        self.tree.column('label', width=140, anchor='center')
-        self.tree.column('probability', width=140, anchor='center')
-        scroll = ttk.Scrollbar(table, orient='vertical', command=self.tree.yview)
-        self.tree.configure(yscrollcommand=scroll.set)
-        scroll.pack(side='right', fill='y')
-        self.tree.pack(side='left', fill='both', expand=True)
-        root.bind('<Return>', lambda event: self.predict())
-
+    def __init__(self, root, bundle):
+        self.root=root; self.predictor=Predictor(bundle); self.project=p=bundle['project']
+        root.title(p.title); root.geometry('650x700')
+        canvas=tk.Canvas(root); canvas.pack(side='left',fill='both',expand=True)
+        scroll=ttk.Scrollbar(root,command=canvas.yview); scroll.pack(side='right',fill='y'); canvas.configure(yscrollcommand=scroll.set)
+        f=ttk.Frame(canvas,padding=20); item=canvas.create_window((0,0),window=f,anchor='nw'); f.bind('<Configure>',lambda e: canvas.configure(scrollregion=canvas.bbox('all'))); canvas.bind('<Configure>',lambda e: canvas.itemconfigure(item,width=e.width))
+        ttk.Label(f,text=p.heading,font=('Segoe UI',18,'bold'),wraplength=550).pack(anchor='w')
+        self.vars={}
+        for c in p.inputs:
+            ttk.Label(f,text=p.labels[c]).pack(anchor='w',pady=(8,0)); v=tk.StringVar(); self.vars[c]=v
+            if c in bundle['numeric']: ttk.Entry(f,textvariable=v).pack(fill='x')
+            else:
+                cats=bundle['prep'].named_transformers_['category'].named_steps['onehotencoder'].categories_
+                columns=[x for x in p.inputs if x not in bundle['numeric']]; choices=list(cats[columns.index(c)])
+                ttk.Combobox(f,textvariable=v,values=choices,state='readonly').pack(fill='x'); v.set(choices[0])
+        ttk.Button(f,text=p.button,command=self.predict).pack(fill='x',pady=12)
+        self.result=ttk.Label(f,text='—',wraplength=550,font=('Segoe UI',14,'bold')); self.result.pack(anchor='w')
+        self.tree=ttk.Treeview(f,columns=('output','class','prob'),show='headings',height=10)
+        for c,t in [('output','Výstup'),('class','Třída'),('prob','Softmax (%)')]: self.tree.heading(c,text=t); self.tree.column(c,width=150)
+        if p.task=='classification': self.tree.pack(fill='x',pady=10)
+        root.bind('<Return>',lambda e:self.predict())
     def predict(self):
-        try:
-            income = float(self.income.get().replace(',', '.'))
-            gdp = float(self.gdp.get().replace(',', '.'))
-            label, probabilities = self.predictor.predict(income, gdp)
-        except (ValueError, RuntimeError) as exc:
-            messagebox.showerror('Chyba predikce', str(exc), parent=self.root)
-            return
-        self.result.config(text=f'{label} let')
-        self.confidence.config(text=f'Softmax vítězné třídy: {max(probabilities) * 100:.2f} %')
+        try: results=self.predictor.predict({c:v.get() for c,v in self.vars.items()})
+        except Exception as e: messagebox.showerror('Predikce',str(e),parent=self.root); return
+        self.result.config(text='\n'.join(f'{self.project.labels[c]}: {v:.6g}' if self.project.task=='regression' else f'{self.project.labels[c]}: {v} ({max(p for _,p in probs):.2%})' for c,(v,probs) in zip(self.project.outputs,results)))
         self.tree.delete(*self.tree.get_children())
-        for cls, probability in zip(self.predictor.encoder.classes_, probabilities):
-            self.tree.insert('', 'end', values=(str(cls), f'{probability * 100:.2f}'))
-
-
-if __name__ == '__main__':
-    root = tk.Tk()
-    try:
-        app = PredictionGUI(root)
-    except Exception as exc:
-        messagebox.showerror('Chyba načtení modelu', str(exc), parent=root)
-        root.destroy()
-    else:
-        root.mainloop()
+        for c,(_,probs) in zip(self.project.outputs,results):
+            for label,prob in probs: self.tree.insert('','end',values=(self.project.labels[c],label,f'{prob*100:.2f}'))

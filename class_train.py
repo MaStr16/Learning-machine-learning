@@ -138,216 +138,74 @@ def calculate_loss(predictions, targets, krit, loss_function, num_classes):
 #------------------------------------------------------------------------------------
 # Training function
 #------------------------------------------------------------------------------------
-def train(
-    hidden_layers=HIDDEN_LAYERS,
-    activation_function=ACTIVATION_FUNCTION,
-    epochs=EPOCHS,
-    learning_rate=LEARNING_RATE,
-    optimizer=OPTIMIZER,
-    loss_function=LOSS_FUNCTION,
-    test_size=TEST_SIZE,
-    random_seed_1=RANDOM_SEED_1,
-    random_seed_2=RANDOM_SEED_2,
-    progress_callback=None,
-    show_plot=True
-):
-
-    #--------------------------------------------------------------------------------
-    # Data loading from Excel file
-    #--------------------------------------------------------------------------------
-    df = pd.read_excel("GDPDILEX_class.xlsx")
-
-
-    #--------------------------------------------------------------------------------
-    # Choosing of inputs and outputs based on column names
-    #--------------------------------------------------------------------------------
-    T = df[['Income', 'GDP']]
-    y = df['LE']
-
-    num_inputs = T.shape[1]
-
-
-    #--------------------------------------------------------------------------------
-    # Making of output-class numbering
-    #--------------------------------------------------------------------------------
-    encoder = LabelEncoder()
-    y = encoder.fit_transform(y)
-
-    num_classes = len(encoder.classes_)
-
-
-    #--------------------------------------------------------------------------------
-    # Weights and biases setting, model loading
-    #--------------------------------------------------------------------------------
+def train(project, hidden_layers=HIDDEN_LAYERS, activation_function=ACTIVATION_FUNCTION,
+          epochs=EPOCHS, learning_rate=LEARNING_RATE, optimizer=OPTIMIZER,
+          loss_function=LOSS_FUNCTION, test_size=TEST_SIZE, random_seed_1=RANDOM_SEED_1,
+          random_seed_2=RANDOM_SEED_2, progress_callback=None, show_plot=False):
+    from class_data import clean
+    from sklearn.compose import ColumnTransformer
+    from sklearn.pipeline import make_pipeline
+    from sklearn.impute import SimpleImputer
+    from sklearn.preprocessing import OneHotEncoder
+    import numpy as np
+    df = clean(project)
+    X = df[project.inputs]
+    a,b = train_test_split(np.arange(len(df)), test_size=test_size, random_state=random_seed_2)
+    numeric = X.select_dtypes(include='number').columns.tolist()
+    categorical = [c for c in X if c not in numeric]
+    prep = ColumnTransformer([
+        ('numeric', make_pipeline(SimpleImputer(strategy='median', keep_empty_features=True), StandardScaler()), numeric),
+        ('category', make_pipeline(SimpleImputer(strategy='constant', fill_value='(missing)'), OneHotEncoder(handle_unknown='ignore', sparse_output=False)), categorical)])
+    xt = torch.tensor(prep.fit_transform(X.iloc[a]), dtype=torch.float32)
+    xv = torch.tensor(prep.transform(X.iloc[b]), dtype=torch.float32)
+    classification = project.task == 'classification'
+    encoders = []
+    if classification:
+        targets = []
+        for c in project.outputs:
+            encoder = LabelEncoder().fit(df[c].iloc[a].astype(str))
+            if len(encoder.classes_) < 2: raise ValueError(f'Výstup {c} má v trénovacích datech méně než dvě třídy.')
+            if not set(df[c].astype(str)).issubset(encoder.classes_): raise ValueError(f'Výstup {c}: test obsahuje neznámou třídu. Změň rozdělení dat.')
+            targets.append(encoder.transform(df[c].astype(str)))
+            encoders.append(encoder)
+        y = torch.tensor(np.column_stack(targets), dtype=torch.long)
+        sizes = [len(e.classes_) for e in encoders]
+    else:
+        y = torch.tensor(df[project.outputs].to_numpy(dtype=float), dtype=torch.float32)
+        sizes = [1]*len(project.outputs)
+        if loss_function not in ('MSELoss','L1Loss'): raise ValueError('Pro regresi vyber MSELoss nebo L1Loss.')
     torch.manual_seed(random_seed_1)
-
-    model = Model(
-        num_inputs=num_inputs,
-        num_classes=num_classes,
-        hidden_layers=hidden_layers,
-        activation_function=activation_function
-    )
-
-    print(model)
-
-
-    #--------------------------------------------------------------------------------
-    # Making of train and test batches
-    #--------------------------------------------------------------------------------
-    T_train, T_test, y_train, y_test = train_test_split(
-        T,
-        y,
-        test_size=test_size,
-        random_state=random_seed_2
-    )
-
-
-    #--------------------------------------------------------------------------------
-    # Input normalization
-    #--------------------------------------------------------------------------------
-    raw_test = T_test.copy()
-    scaler = StandardScaler()
-
-    T_train = scaler.fit_transform(T_train)
-    T_test = scaler.transform(T_test)
-
-
-    #--------------------------------------------------------------------------------
-    # Conversion to tensors
-    #--------------------------------------------------------------------------------
-    T_train = torch.FloatTensor(T_train)
-    T_test = torch.FloatTensor(T_test)
-    y_train = torch.LongTensor(y_train)
-    y_test = torch.LongTensor(y_test)
-
-
-    #--------------------------------------------------------------------------------
-    # Loss and optimizer
-    #--------------------------------------------------------------------------------
-    krit = loss_functions[loss_function]()
-
-    optimizer = optimizers[optimizer](
-        model.parameters(),
-        lr=learning_rate
-    )
-
-
-    #--------------------------------------------------------------------------------
-    # Training
-    #--------------------------------------------------------------------------------
-    losses = []
-
-    model.train()
-
+    model = Model(xt.shape[1], sum(sizes), hidden_layers, activation_function)
+    criterion = loss_functions[loss_function]()
+    opt = optimizers[optimizer](model.parameters(), lr=learning_rate)
+    def loss(pred, target):
+        if not classification: return criterion(pred,target)
+        return torch.stack([calculate_loss(part,target[:,i],criterion,loss_function,sizes[i]) for i,part in enumerate(pred.split(sizes,dim=1))]).mean()
+    losses=[]
     for epoch in range(epochs):
-
-        y_pred = model(T_train)
-
-        loss = calculate_loss(
-            y_pred,
-            y_train,
-            krit,
-            loss_function,
-            num_classes
-        )
-
-        losses.append(loss.item())
-
-        print(f'Epocha {epoch + 1}: Loss = {loss.item()}')
-        if progress_callback is not None:
-            progress_callback(epoch + 1, epochs, loss.item())
-
-        optimizer.zero_grad()
-        loss.backward()
-        optimizer.step()
-
-
-    #--------------------------------------------------------------------------------
-    # Graph of learning
-    #--------------------------------------------------------------------------------
-    if show_plot:
-        import matplotlib.pyplot as plt
-        plt.plot(range(1, epochs + 1), losses)
-        plt.ylabel(loss_function)
-        plt.xlabel('Epoch')
-        plt.show()
-
-
-    #--------------------------------------------------------------------------------
-    # Evaluation of training
-    #--------------------------------------------------------------------------------
+        model.train(); opt.zero_grad(); value=loss(model(xt),y[a])
+        if not torch.isfinite(value): raise ValueError('Loss není konečná. Zkus menší learning rate.')
+        value.backward(); opt.step(); losses.append(value.item())
+        if progress_callback: progress_callback(epoch+1,epochs,value.item())
     model.eval()
-
     with torch.no_grad():
+        pred=model(xv); test_loss=loss(pred,y[b]).item()
+        if not torch.isfinite(pred).all() or not np.isfinite(test_loss): raise ValueError('Neplatná testovací predikce.')
+        if classification:
+            indices=torch.stack([p.argmax(1) for p in pred.split(sizes,dim=1)],dim=1)
+            correct=(indices==y[b]).all(1).numpy()
+            actual=np.column_stack([e.inverse_transform(y[b,i].numpy()) for i,e in enumerate(encoders)])
+            predicted=np.column_stack([e.inverse_transform(indices[:,i].numpy()) for i,e in enumerate(encoders)])
+            metric=f'Accuracy: {correct.mean():.2%}'
+        else:
+            actual=y[b].numpy(); predicted=pred.numpy(); correct=[None]*len(b)
+            metric=f'MAE: {np.abs(actual-predicted).mean():.5g}'
+    rows=[dict(inputs=X.iloc[j].tolist(), actual=actual[i].tolist(), predicted=predicted[i].tolist(), correct=correct[i]) for i,j in enumerate(b)]
+    bundle=dict(model=model, prep=prep, encoders=encoders, sizes=sizes, project=project, numeric=numeric)
+    torch.save(dict(model_state_dict=model.state_dict(),num_inputs=xt.shape[1],num_classes=sum(sizes),hidden_layers=hidden_layers,activation_function=activation_function), 'class.pt')
+    joblib.dump(dict(prep=prep,encoders=encoders,sizes=sizes,inputs=project.inputs,outputs=project.outputs,task=project.task,title=project.title,heading=project.heading,button=project.button,labels=project.labels,numeric=numeric), 'project_metadata.pkl')
+    return dict(losses=losses,test_loss=test_loss,metric=metric,test_predictions=rows,bundle=bundle)
 
-        y_pred = model(T_test)
-
-        test_loss = calculate_loss(
-            y_pred,
-            y_test,
-            krit,
-            loss_function,
-            num_classes
-        )
-
-        predicted_classes = torch.argmax(y_pred, dim=1)
-        accuracy = (predicted_classes == y_test).float().mean()
-
-    print("------------------------------------------------------------")
-    print(f"Test Loss: {test_loss.item():.4f}")
-    print(f"Accuracy: {accuracy.item() * 100:.2f} %")
-    print("------------------------------------------------------------")
-
-    good_predict = 0
-    test_predictions = []
-
-    for i in range(len(T_test)):
-
-        predicted_index = predicted_classes[i].item()
-        actual_index = y_test[i].item()
-
-        predicted_label = encoder.inverse_transform([predicted_index])[0]
-        actual_label = encoder.inverse_transform([actual_index])[0]
-
-        print(f"{i + 1}. Predicted: {predicted_label} | Actual: {actual_label}")
-
-        test_predictions.append({
-            "income": float(raw_test.iloc[i]["Income"]),
-            "gdp": float(raw_test.iloc[i]["GDP"]),
-            "actual": str(actual_label),
-            "predicted": str(predicted_label),
-            "correct": bool(predicted_label == actual_label)
-        })
-
-        if predicted_label == actual_label:
-            good_predict += 1
-
-    print("------------------------------------------------------------")
-    print(f'Predicted {good_predict} out of {len(T_test)}.')
-    print("------------------------------------------------------------")
-
-
-    #--------------------------------------------------------------------------------
-    # Saving of model, configuration, scaler and names of classes
-    #--------------------------------------------------------------------------------
-    torch.save({
-        "model_state_dict": model.state_dict(),
-        "num_inputs": num_inputs,
-        "num_classes": num_classes,
-        "hidden_layers": hidden_layers,
-        "activation_function": activation_function
-    }, "class.pt")
-
-    joblib.dump(scaler, "scaler_class.pkl")
-    joblib.dump(encoder, "encoder_class.pkl")
-
-    return {"losses": losses, "test_loss": test_loss.item(),
-            "accuracy": accuracy.item(), "loss_function": loss_function,
-            "test_predictions": test_predictions}
-
-
-#------------------------------------------------------------------------------------
-# Launch of training
-#------------------------------------------------------------------------------------
-if __name__ == "__main__":
-    train()
+if __name__ == '__main__':
+    from main import main
+    main()

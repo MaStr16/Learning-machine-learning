@@ -11,7 +11,8 @@ from training_detail import TrainingDetail
 
 
 class TrainingGUI:
-    def __init__(self, root):
+    def __init__(self, root, project):
+        self.project = project
         self.root = root
         root.title('Learning Machine Learning')
         root.geometry('1050x720')
@@ -48,7 +49,7 @@ class TrainingGUI:
         self.field(training,0,'Počet epoch','epochs',trainer.EPOCHS)
         self.field(training,1,'Learning rate','learning_rate',trainer.LEARNING_RATE)
         self.field(training,2,'Optimalizátor','optimizer',trainer.OPTIMIZER,trainer.optimizers)
-        self.field(training,3,'Ztrátová funkce','loss_function',trainer.LOSS_FUNCTION,trainer.loss_functions)
+        self.field(training,3,'Ztrátová funkce','loss_function',trainer.LOSS_FUNCTION if project.task == 'classification' else 'MSELoss', trainer.loss_functions if project.task == 'classification' else ['MSELoss','L1Loss'])
         data = ttk.LabelFrame(left,text='Data a náhodné seedy',padding=10)
         data.pack(fill='x')
         self.test = tk.DoubleVar(value=trainer.TEST_SIZE*100)
@@ -68,7 +69,7 @@ class TrainingGUI:
         self.status.pack(anchor='w')
         self.progress = ttk.Progressbar(right,mode='determinate')
         self.progress.pack(fill='x',pady=10)
-        self.result = ttk.Label(right,text='Accuracy: —   |   Test loss: —')
+        self.result = ttk.Label(right,text='Metrika: —   |   Test loss: —')
         self.result.pack(anchor='w')
         ttk.Button(right, text='Detail trénování', command=self.show_detail).pack(anchor='w', pady=5)
         self.figure = Figure(figsize=(6,4),dpi=100)
@@ -146,7 +147,7 @@ class TrainingGUI:
             self.prediction_window.destroy()
         if self.detail is not None and self.detail.window.winfo_exists():
             self.detail.window.destroy()
-        self.detail = TrainingDetail(self.root, settings["epochs"])
+        self.detail = TrainingDetail(self.root, settings["epochs"], self.project)
         self.set_running(True)
         self.losses = []
         self.line.set_data([], [])
@@ -154,12 +155,12 @@ class TrainingGUI:
         self.canvas.draw_idle()
         self.progress.configure(value=0, maximum=settings['epochs'])
         self.status.config(text='Trénování…')
-        self.result.config(text='Accuracy: —   |   Test loss: —')
+        self.result.config(text='Metrika: —   |   Test loss: —')
         Thread(target=self.worker, args=(settings,), daemon=True).start()
 
     def worker(self, settings):
         try:
-            result = trainer.train(**settings, show_plot=False,
+            result = trainer.train(self.project, **settings, show_plot=False,
                                    progress_callback=lambda e, n, l: self.events.put(('progress', e, n, l)))
             self.events.put(('done', result))
         except Exception as e:
@@ -181,10 +182,10 @@ class TrainingGUI:
                     result = event[1]
                     self.status.config(text='Trénování dokončeno – model uložen')
                     self.result.config(
-                        text=f"Accuracy: {result['accuracy'] * 100:.2f} %   |   Test loss: {result['test_loss']:.5f}")
+                        text=f"{result['metric']}   |   Test loss: {result['test_loss']:.5f}")
                     self.set_running(False)
                     self.detail.finish(result)
-                    self.open_prediction()
+                    self.open_prediction(result['bundle'])
                 elif event[0] == 'error':
                     self.detail.status.config(text='Trénování selhalo: ' + event[1])
                     self.status.config(text='Trénování selhalo')
@@ -204,10 +205,10 @@ class TrainingGUI:
             self.detail.window.deiconify()
             self.detail.window.lift()
 
-    def open_prediction(self):
+    def open_prediction(self, bundle):
         window = tk.Toplevel(self.root)
         try:
-            PredictionGUI(window)
+            PredictionGUI(window, bundle)
         except Exception as exc:
             window.destroy()
             messagebox.showerror("Chyba načtení modelu", str(exc), parent=self.root)
@@ -220,7 +221,6 @@ class TrainingGUI:
         else:
             self.root.destroy()
 
-if __name__ == "__main__":
-    root = tk.Tk()
-    app = TrainingGUI(root)
-    root.mainloop()
+if __name__ == '__main__':
+    from main import main
+    main()
