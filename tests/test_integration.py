@@ -4,9 +4,9 @@ import pandas as pd
 import pytest
 import torch
 
-from dataset import Project, load_data, clean
-from trainer import Model, train
-from prediction_window import Predictor
+from lml.data.dataset import Project, load_data, clean
+from lml.network.trainer import Model, train
+from lml.gui.prediction_window import Predictor
 
 
 # =============================================================================
@@ -161,7 +161,7 @@ def test_invalid_project_does_not_save_model(tmp_path, task):
 @pytest.mark.parametrize('running', [False, True])
 def test_back_to_data_selection(running):
     from unittest.mock import Mock
-    from training_window import TrainingGUI
+    from lml.gui.training_window import TrainingGUI
 
     # Skutečné metody GUI, ale simulované objekty Tkinteru.
     gui = TrainingGUI.__new__(TrainingGUI)
@@ -198,7 +198,7 @@ def test_back_to_data_selection(running):
 @pytest.mark.parametrize('task', ['classification', 'regression'])
 def test_export_import_model(tmp_path, task):
     # Export musí fungovat bez původního datasetu a zachovat predikce.
-    from model_io import export_model, import_model, rename_model
+    from lml.storage.model_io import export_model, import_model, rename_model
     project = make_project(make_dataset(task), ['Y', 'Z'])
     project.task = task
     bundle = run_training(project)['bundle']
@@ -221,7 +221,7 @@ def test_export_import_model(tmp_path, task):
 
 
 def test_import_invalid_version(tmp_path):
-    from model_io import import_model
+    from lml.storage.model_io import import_model
     path = tmp_path / 'invalid.lml'
     joblib.dump({'version': 999},path)
     with pytest.raises(ValueError,match='Nepodporovaný'):

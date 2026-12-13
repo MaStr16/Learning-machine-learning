@@ -2,7 +2,7 @@ import pytest
 import torch
 from torch import nn
 
-from trainer import Model, activation_functions
+from lml.network.trainer import Model, activation_functions
 
 
 # =============================================================================

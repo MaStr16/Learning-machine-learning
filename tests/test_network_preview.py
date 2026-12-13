@@ -2,8 +2,8 @@ import pandas as pd
 import pytest
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_agg import FigureCanvasAgg
-from dataset import Project
-from network_preview import architecture, draw_network
+from lml.data.dataset import Project
+from lml.visualization.network_preview import architecture, draw_network
 
 @pytest.fixture
 def project():
@@ -43,7 +43,7 @@ def test_render(project,hidden):
 
 def test_matches_trained_model(project,tmp_path,monkeypatch):
     # Rozměry náhledu musí odpovídat skutečným lineárním vrstvám.
-    from trainer import train
+    from lml.network.trainer import train
     import torch
     project.task='classification'; monkeypatch.chdir(tmp_path)
     layers=architecture(project,[4],project.task)

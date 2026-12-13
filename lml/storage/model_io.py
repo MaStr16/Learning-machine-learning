@@ -6,8 +6,8 @@ import os
 import joblib
 import pandas as pd
 import torch
-from trainer import Model, activation_functions
-from dataset import Project
+from lml.network.trainer import Model, activation_functions
+from lml.data.dataset import Project
 
 
 def export_model(bundle, path):

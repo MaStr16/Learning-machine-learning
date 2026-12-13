@@ -1,7 +1,6 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as f
-import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler, LabelEncoder
 import joblib
@@ -142,7 +141,7 @@ def train(project, hidden_layers=HIDDEN_LAYERS, activation_function=ACTIVATION_F
           epochs=EPOCHS, learning_rate=LEARNING_RATE, optimizer=OPTIMIZER,
           loss_function=LOSS_FUNCTION, test_size=TEST_SIZE, random_seed_1=RANDOM_SEED_1,
           random_seed_2=RANDOM_SEED_2, progress_callback=None, show_plot=False):
-    from dataset import clean
+    from lml.data.dataset import clean
     from sklearn.compose import ColumnTransformer
     from sklearn.pipeline import make_pipeline
     from sklearn.impute import SimpleImputer
@@ -204,8 +203,10 @@ def train(project, hidden_layers=HIDDEN_LAYERS, activation_function=ACTIVATION_F
             metric=f'MAE: {np.abs(actual-predicted).mean():.5g}'
     rows=[dict(inputs=X.iloc[j].tolist(), actual=actual[i].tolist(), predicted=predicted[i].tolist(), correct=correct[i]) for i,j in enumerate(b)]
     bundle=dict(model=model, prep=prep, encoders=encoders, sizes=sizes, project=project, numeric=numeric)
-    torch.save(dict(model_state_dict=model.state_dict(),num_inputs=xt.shape[1],num_classes=sum(sizes),hidden_layers=hidden_layers,activation_function=activation_function), 'class.pt')
-    joblib.dump(dict(prep=prep,encoders=encoders,sizes=sizes,inputs=project.inputs,outputs=project.outputs,task=project.task,title=project.title,heading=project.heading,button=project.button,labels=project.labels,numeric=numeric), 'project_metadata.pkl')
+    torch.save(dict(model_state_dict=model.state_dict(),num_inputs=xt.shape[1],num_classes=sum(sizes),hidden_layers=hidden_layers,activation_function=activation_function),
+               'class.pt')
+    joblib.dump(dict(prep=prep,encoders=encoders,sizes=sizes,inputs=project.inputs,outputs=project.outputs,task=project.task,title=project.title,heading=project.heading,button=project.button,labels=project.labels,numeric=numeric),
+                'project_metadata.pkl')
     return dict(losses=losses,test_loss=test_loss,metric=metric,test_predictions=rows,bundle=bundle)
 
 if __name__ == '__main__':

@@ -4,13 +4,13 @@ from threading import Thread
 from queue import Queue, Empty
 import math
 from dataclasses import replace
-from dataset import clean
+from lml.data.dataset import clean
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
-import trainer as trainer
-from prediction_window import PredictionGUI
-from training_detail import TrainingDetail
-from network_preview import architecture, draw_network
+from lml.network import trainer as trainer
+from lml.gui.prediction_window import PredictionGUI
+from lml.gui.training_detail import TrainingDetail
+from lml.visualization.network_preview import architecture, draw_network
 
 
 class TrainingGUI:
@@ -53,16 +53,16 @@ class TrainingGUI:
         self.field(architecture, 2, 'Aktivační funkce', 'activation_function', trainer.ACTIVATION_FUNCTION, trainer.activation_functions)
         training = ttk.LabelFrame(left, text='Trénování', padding=10)
         training.pack(fill='x', pady=8)
-        self.field(training,0,'Počet epoch','epochs',trainer.EPOCHS)
-        self.field(training,1,'Learning rate','learning_rate',trainer.LEARNING_RATE)
-        self.field(training,2,'Optimalizátor','optimizer',trainer.OPTIMIZER,trainer.optimizers)
+        self.field(training, 0,'Počet epoch','epochs', trainer.EPOCHS)
+        self.field(training, 1,'Learning rate','learning_rate', trainer.LEARNING_RATE)
+        self.field(training, 2,'Optimalizátor','optimizer', trainer.OPTIMIZER, trainer.optimizers)
         # Typ úlohy volí uživatel, nikoliv heuristika nad datasetem.
         self.task_box = self.field(training,3,'Typ úlohy','task','', ['classification','regression'])
         self.loss_box = self.field(training,4,'Ztrátová funkce','loss_function','', [])
         self.task_box.bind('<<ComboboxSelected>>', self.update_loss_choices)
         data = ttk.LabelFrame(left,text='Data a náhodné seedy',padding=10)
         data.pack(fill='x')
-        self.test = tk.DoubleVar(value=trainer.TEST_SIZE*100)
+        self.test = tk.DoubleVar(value=trainer.TEST_SIZE * 100)
         self.split_label = ttk.Label(data)
         self.split_label.pack(anchor='w')
         scale = ttk.Scale(data,from_=1,to=99,variable=self.test,command=self.update_split)
@@ -71,8 +71,8 @@ class TrainingGUI:
         self.update_split()
         seeds = ttk.Frame(data)
         seeds.pack(fill='x')
-        self.field(seeds,0,'Seed vah a biasů','random_seed_1',trainer.RANDOM_SEED_1)
-        self.field(seeds,1,'Seed rozdělení dat','random_seed_2',trainer.RANDOM_SEED_2)
+        self.field(seeds, 0,'Seed vah a biasů','random_seed_1', trainer.RANDOM_SEED_1)
+        self.field(seeds, 1,'Seed rozdělení dat','random_seed_2', trainer.RANDOM_SEED_2)
         self.start = ttk.Button(left,text='Spustit trénování',command=self.start_training)
         self.start.pack(fill='x',pady=12)
         self.back = ttk.Button(left, text='Zpět na výběr dat', command=self.go_back)

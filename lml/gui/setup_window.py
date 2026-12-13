@@ -1,9 +1,9 @@
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import pandas as pd
-from model_dialog import choose_model
-from prediction_window import PredictionGUI
-from dataset import Project, load_data, clean
+from lml.gui.model_dialog import choose_model
+from lml.gui.prediction_window import PredictionGUI
+from lml.data.dataset import Project, load_data, clean
 
 class SetupGUI:
     def __init__(self, root, on_continue):

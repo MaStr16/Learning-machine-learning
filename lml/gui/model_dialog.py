@@ -1,7 +1,7 @@
 """Dialog importu a úpravy zobrazovaných popisků."""
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
-from model_io import import_model, rename_model
+from lml.storage.model_io import import_model, rename_model
 
 
 def choose_model(root, on_import):

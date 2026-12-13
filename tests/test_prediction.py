@@ -3,9 +3,9 @@ import pandas as pd
 import pytest
 import torch
 
-from dataset import Project
-from trainer import train
-from prediction_window import Predictor
+from lml.data.dataset import Project
+from lml.network.trainer import train
+from lml.gui.prediction_window import Predictor
 
 
 # =============================================================================

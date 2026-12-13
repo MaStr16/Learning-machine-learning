@@ -1,6 +1,6 @@
 import tkinter as tk
-from setup_window import SetupGUI
-from training_window import TrainingGUI
+from lml.gui.setup_window import SetupGUI
+from lml.gui.training_window import TrainingGUI
 
 
 def main():

@@ -3,8 +3,8 @@ from tkinter import ttk, messagebox, filedialog
 import pandas as pd
 import torch
 import math
-from model_io import export_model
-from model_dialog import choose_model
+from lml.storage.model_io import export_model
+from lml.gui.model_dialog import choose_model
 
 class Predictor:
     def __init__(self, bundle):
