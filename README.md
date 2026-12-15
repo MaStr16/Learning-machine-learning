@@ -6,23 +6,49 @@
 ![pytest](https://img.shields.io/badge/Testing-pytest-0A9EDC?logo=pytest&logoColor=white)
 ![Status](https://img.shields.io/badge/Status-In%20Development-orange)
 
-**Interaktivní výuková aplikace pro tvorbu, trénování, vizualizaci a pochopení neuronových sítí.**
+**Interaktivní výukové prostředí pro objevování, tvorbu, trénování a pochopení neuronových sítí.**
 
-Learning Machine Learning (LML) je vzdělávací projekt, jehož cílem je přiblížit principy strojového učení studentům, učitelům a dalším zájemcům o umělou inteligenci.
+Learning Machine Learning (LML) je vzdělávací projekt zaměřený na praktickou výuku strojového učení, neuronových sítí a umělé inteligence. Je určen především studentům a učitelům informatiky, ale také všem zájemcům, kteří chtějí porozumět principům fungování moderních systémů umělé inteligence.
 
-Aplikace umožňuje vytvářet a trénovat vlastní neuronové sítě nad libovolnými vhodně strukturovanými daty, experimentovat s jejich architekturou a trénovacími parametry, sledovat průběh učení a následně využívat natrénované modely k predikcím.
+Aplikace umožňuje vytvářet vlastní neuronové sítě, trénovat je nad reálnými daty, experimentovat s jejich architekturou a parametry, sledovat průběh učení a následně využívat natrénované modely k praktickým predikcím.
 
-Hlavním cílem projektu není pouze vytvoření funkčního modelu, ale především pochopení principů, na kterých neuronové sítě fungují, a to bez nutnosti znalosti programování.
+To vše prostřednictvím grafického uživatelského rozhraní, bez nutnosti psát vlastní programový kód.
 
-## Cíle projektu
+Hlavním cílem projektu není pouze vytvořit funkční model, ale především pochopit, **jak a proč se neuronová síť učí**.
 
-- Zpřístupnit strojové učení začátečníkům.
-- Názorně demonstrovat principy fungování umělých neuronových sítí.
-- Umožnit experimentování s architekturou sítí a parametry trénování.
-- Vizualizovat strukturu neuronových sítí a průběh jejich učení.
-- Propojit teoretické znalosti s praktickými aplikacemi.
-- Vytvořit univerzální nástroj využitelný při výuce informatiky.
-- Podporovat samostatné objevování zákonitostí strojového učení.
+## Obsah
+
+- [Didaktická koncepce](#didaktická-koncepce)
+- [Současná funkcionalita](#současná-funkcionalita)
+- [Cvičná datová sada](#cvičná-datová-sada)
+- [Instalace a spuštění](#instalace-a-spuštění)
+- [Práce s aplikací](#práce-s-aplikací)
+- [Architektura projektu](#architektura-projektu)
+- [Testování](#testování)
+- [Plány dalšího vývoje](#plány-dalšího-vývoje)
+- [Použité technologie](#použité-technologie)
+
+## Didaktická koncepce
+
+Strojové učení by nemělo být vnímáno pouze jako černá skříňka, která přijímá vstupní data a poskytuje výsledky.
+
+Projekt LML se snaží zpřístupnit jednotlivé principy strojového učení prostřednictvím praktického experimentování. Studenti mohou samostatně měnit parametry neuronových sítí, formulovat hypotézy, pozorovat výsledky a hledat souvislosti mezi architekturou modelu, kvalitou dat a průběhem trénování.
+
+Namísto výhradní orientace na dosažení co nejvyšší přesnosti modelu se projekt zaměřuje na pochopení samotného procesu učení.
+
+Aplikace umožňuje hledat odpovědi například na následující otázky:
+
+- Jak ovlivňuje počet neuronů schopnost sítě učit se?
+- Co se stane, pokud přidáme další skrytou vrstvu?
+- Jakou roli mají aktivační funkce?
+- Jak ovlivňuje rychlost učení průběh trénování?
+- Jaký je rozdíl mezi jednotlivými optimalizátory?
+- Proč rozdělujeme data na trénovací a testovací množinu?
+- Jak ovlivňuje kvalita vstupních dat výslednou predikci?
+- Proč složitější neuronová síť nemusí být vždy lepší?
+- Jakým způsobem se v neuronových sítích reprezentují informace?
+
+Dlouhodobým cílem je vytvořit komplexní výukové prostředí pokrývající nejen klasické plně propojené neuronové sítě, ale také konvoluční sítě, vektorové reprezentace informací (embeddingy) a další principy využívané moderní umělou inteligencí.
 
 ## Současná funkcionalita
 
@@ -31,41 +57,42 @@ Hlavním cílem projektu není pouze vytvoření funkčního modelu, ale předev
 Aplikace umožňuje trénování neuronových sítí nad vlastními tabulkovými daty.
 
 - Import datových sad ve formátu CSV a Excel.
-- Uživatelský výběr vstupních a výstupních sloupců.
+- Uživatelský výběr vstupních a výstupních proměnných.
 - Podpora numerických a kategoriálních dat.
 - Automatické předzpracování dat.
 - Zpracování chybějících hodnot.
-- Standardizace numerických hodnot.
-- Kódování kategoriálních hodnot pomocí One-Hot Encoding.
+- Standardizace numerických vstupů.
+- Kódování kategoriálních vstupů pomocí One-Hot Encoding.
 - Rozdělení dat na trénovací a testovací množinu.
 - Podpora více vstupních i výstupních proměnných.
 
-### Podporované úlohy strojového učení
+### Podporované oblasti strojového učení
 
-| Typ úlohy | Popis | Stav |
+| Oblast | Popis | Stav |
 |---|---|---|
-| Klasifikace | Předpovídání kategoriálních hodnot | Implementováno |
-| Regrese | Předpovídání numerických hodnot | Implementováno |
+| Klasifikace | Predikce kategoriálních hodnot | Implementováno |
+| Regrese | Predikce numerických hodnot | Implementováno |
 | Vícevýstupová klasifikace | Predikce více kategoriálních proměnných | Implementováno |
 | Vícevýstupová regrese | Predikce více numerických proměnných | Implementováno |
-| Klasifikace obrázků | Rozpoznávání obrazových dat | Plánováno |
+| Konvoluční neuronové sítě | Zpracování a rozpoznávání obrazových dat | Plánováno |
+| Embeddingy | Učení a analýza vektorových reprezentací informací | Plánováno |
+| Zpracování přirozeného jazyka | Práce s textovými daty a jejich reprezentací | Plánováno |
 | Učení bez učitele | Hledání struktur v neoznačených datech | Zvažováno |
 
 ### Konfigurace neuronové sítě
 
-Uživatel může vytvářet vlastní plně propojené neuronové sítě (Multilayer Perceptron, MLP) a experimentovat s jejich nastavením.
+Uživatel může vytvářet vlastní plně propojené neuronové sítě (Multilayer Perceptron, MLP) a experimentovat s jejich architekturou i parametry trénování.
 
-Mezi nastavitelné parametry patří:
-
-- Počet skrytých vrstev.
-- Počet neuronů v jednotlivých vrstvách.
-- Aktivační funkce.
-- Počet epoch.
-- Rychlost učení (Learning Rate).
-- Optimalizátor (Optimizer).
-- Ztrátová funkce (Loss Function).
-- Poměr trénovacích a testovacích dat.
-- Náhodné seedy pro reprodukovatelnost experimentů.
+| Parametr | Význam |
+|---|---|
+| Hidden Layers | Počet skrytých vrstev a neuronů |
+| Activation Function | Aktivační funkce skrytých neuronů |
+| Epochs | Počet průchodů trénovacími daty |
+| Learning Rate | Velikost kroku při aktualizaci parametrů modelu |
+| Optimizer | Algoritmus aktualizace vah a biasů |
+| Loss Function | Funkce vyjadřující chybu modelu |
+| Test Size | Podíl dat vyhrazených pro testování |
+| Random Seeds | Nastavení náhodnosti pro reprodukovatelnost experimentů |
 
 #### Podporované aktivační funkce
 
@@ -92,6 +119,8 @@ Mezi nastavitelné parametry patří:
 - Mean Squared Error (MSE)
 - Mean Absolute Error (L1 Loss)
 
+Dostupnost jednotlivých ztrátových funkcí závisí na zvoleném typu úlohy.
+
 ### Vizualizace architektury neuronové sítě
 
 Ještě před zahájením trénování aplikace zobrazuje dynamický náhled vytvářené neuronové sítě.
@@ -104,9 +133,9 @@ Vizualizace zohledňuje:
 - Počet výstupních neuronů.
 - Propojení jednotlivých vrstev.
 - Zvolenou aktivační funkci.
-- Způsob reprezentace vstupních a výstupních dat.
+- Reprezentaci numerických a kategoriálních dat.
 
-Náhled se automaticky aktualizuje při změně relevantních parametrů.
+Náhled se automaticky aktualizuje při změně relevantních parametrů. Studenti tak mohou okamžitě pozorovat, jak jejich rozhodnutí ovlivňují výslednou architekturu modelu.
 
 ### Trénování a vyhodnocování modelu
 
@@ -133,19 +162,19 @@ Predikční rozhraní podporuje:
 
 - Zadávání numerických hodnot.
 - Výběr kategoriálních hodnot.
-- Klasifikační i regresní predikce.
+- Klasifikační a regresní predikce.
 - Zobrazení predikovaných pravděpodobností jednotlivých tříd.
 - Více výstupních proměnných.
 - Vlastní pojmenování vstupních a výstupních polí.
 - Vlastní název aplikace, nadpis a text predikčního tlačítka.
 
-Díky tomu lze nad různými datovými sadami vytvářet vlastní jednoduché aplikace využívající strojové učení.
+Studenti tak mohou vytvářet vlastní jednoduché aplikace využívající umělou inteligenci, aniž by museli programovat jejich uživatelské rozhraní.
 
 ### Import a export modelů
 
 Natrénované modely lze exportovat a následně importovat prostřednictvím nativního formátu `.lml`.
 
-Exportovaný model obsahuje informace potřebné k jeho opětovnému použití bez nutnosti dalšího trénování:
+Exportovaný model obsahuje:
 
 - Architekturu neuronové sítě.
 - Natrénované váhy a biasy.
@@ -157,22 +186,94 @@ Exportovaný model obsahuje informace potřebné k jeho opětovnému použití b
 
 Původní trénovací datová sada není součástí exportovaného modelu.
 
-Při importu lze upravit názvy vstupních a výstupních polí i další prvky predikčního rozhraní.
+Model lze po importu okamžitě používat k predikcím bez nutnosti opětovného trénování. Současně lze upravit názvy vstupních a výstupních polí i další prvky predikčního rozhraní.
 
-V budoucnu je plánována podpora dalších formátů, které umožní využívat natrénované modely také mimo prostředí aplikace LML.
+Do budoucna je plánována podpora dalších formátů umožňujících využívat natrénované modely také mimo prostředí LML.
 
-**Bezpečnostní upozornění:** Současný formát využívá serializaci Python objektů. Importujte pouze modely z důvěryhodných zdrojů.
+> **Bezpečnostní upozornění:** Současný formát využívá serializaci Python objektů. Importujte pouze modely z důvěryhodných zdrojů.
+
+## Cvičná datová sada
+
+Součástí repozitáře je připravená cvičná datová sada `GDPDILEX_class.xlsx`, vytvořená na základě reálných statistických dat dostupných prostřednictvím projektu Gapminder.
+
+Datová sada je určena především pro první experimenty se strojovým učením. Studenti tak nemusí před zahájením práce vyhledávat vlastní data ani je samostatně připravovat.
+
+### Možnosti využití ve výuce
+
+- Hledání souvislostí mezi statistickými ukazateli.
+- Trénování klasifikačních a regresních modelů.
+- Experimentování s výběrem vstupních a výstupních proměnných.
+- Zkoumání vlivu jednotlivých vstupních parametrů na kvalitu predikce.
+- Porovnávání různých architektur neuronových sítí.
+- Porovnávání různých optimalizátorů a aktivačních funkcí.
+- Zkoumání vlivu velikosti trénovací a testovací množiny.
+- Diskuse o spolehlivosti a omezeních predikcí umělé inteligence.
+- Diskuse o rozdílu mezi statistickou souvislostí a příčinnou závislostí.
+
+### Příklady výukových experimentů
+
+| Experiment | Zkoumaný problém |
+|---|---|
+| Změna počtu neuronů | Je větší neuronová síť vždy přesnější? |
+| Změna počtu vrstev | Jak ovlivňuje hloubka sítě její schopnost učit se? |
+| Změna Learning Rate | Co se stane, pokud se síť učí příliš rychle nebo příliš pomalu? |
+| Změna počtu epoch | Jak dlouho je vhodné model trénovat? |
+| Změna optimalizátoru | Učí se všechny optimalizátory stejně rychle? |
+| Odebrání vstupní proměnné | Jak důležitá je daná informace pro výslednou predikci? |
+| Změna velikosti testovací množiny | Jak množství trénovacích dat ovlivňuje výsledky? |
+| Změna náhodného seedu | Proč mohou stejně nakonfigurované modely dosahovat různých výsledků? |
+
+Pro smysluplné porovnávání experimentů je vhodné měnit vždy pouze jeden parametr a ostatní nastavení ponechat stejné.
+
+### Zdroj dat cvičné datové sady
+
+**Gapminder Foundation**
+
+- Webové stránky: https://www.gapminder.org/
+- Datové sady: https://www.gapminder.org/data/
+
+Cvičná datová sada byla připravena pro vzdělávací účely na základě dat dostupných prostřednictvím Gapminderu.
 
 ## Instalace a spuštění
 
-### 1. Stažení projektu
+### Požadavky
+
+- Python
+- Funkční instalace knihovny Tkinter
+- PyCharm nebo jiné vývojové prostředí (volitelné)
+- Git (volitelné)
+
+Pro školní prostředí je doporučen Python 3.13. Novější verze Pythonu mohou mít omezenou kompatibilitu s některými knihovnami využívanými pro strojové učení.
+
+### Varianta A – instalace pro studenty bez Gitu
+
+Pro používání aplikace není nutné mít nainstalovaný Git ani vlastnit účet na GitHubu.
+
+1. [Stáhněte aktuální verzi projektu ve formátu ZIP](https://github.com/MaStr16/Learning-machine-learning/archive/refs/heads/main.zip).
+2. Rozbalte stažený archiv.
+3. Spusťte PyCharm.
+4. Pomocí tlačítka **Open** otevřete rozbalenou složku projektu.
+5. Nastavte Python interpreter a vytvořte virtuální prostředí (`.venv`).
+6. V terminálu PyCharmu spusťte:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+7. Spusťte soubor `main.py`.
+
+Takto stažený projekt není propojen s GitHubem. Pro získání novější verze aplikace je nutné stáhnout nový ZIP archiv.
+
+### Varianta B – instalace pomocí Gitu
+
+Stažení repozitáře:
 
 ```bash
 git clone https://github.com/MaStr16/Learning-machine-learning.git
 cd Learning-machine-learning
 ```
 
-### 2. Vytvoření virtuálního prostředí
+Vytvoření virtuálního prostředí:
 
 ```bash
 python -m venv .venv
@@ -190,24 +291,36 @@ Aktivace v Linuxu nebo macOS:
 source .venv/bin/activate
 ```
 
-### 3. Instalace závislostí
+Instalace závislostí:
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-Aplikace rovněž vyžaduje funkční instalaci knihovny Tkinter, která je běžně součástí distribuce Pythonu. Na některých systémech může být nutné ji doinstalovat samostatně.
-
-### 4. Spuštění aplikace
+Spuštění aplikace:
 
 ```bash
 python main.py
 ```
 
+### Řešení problémů s aktivací virtuálního prostředí
+
+Pokud Windows blokuje aktivaci virtuálního prostředí prostřednictvím PowerShellu, lze přímo použít jeho Python interpreter:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Aplikaci následně spustíte příkazem:
+
+```powershell
+.\.venv\Scripts\python.exe main.py
+```
+
 ## Práce s aplikací
 
 1. Spusťte aplikaci.
-2. Vyberte datovou sadu ve formátu CSV nebo Excel.
+2. Vyberte vlastní nebo přiloženou cvičnou datovou sadu.
 3. Určete vstupní a výstupní proměnné.
 4. Zvolte klasifikaci nebo regresi.
 5. Nastavte vzhled výsledného predikčního rozhraní.
@@ -224,7 +337,7 @@ Alternativně lze přímo importovat již natrénovaný model ve formátu `.lml`
 
 Projekt je rozdělen do několika Python balíčků podle jejich odpovědnosti. Toto rozdělení usnadňuje orientaci ve zdrojovém kódu, testování, údržbu a další rozšiřování aplikace.
 
-### Struktura projektu
+### Zjednodušená struktura projektu
 
 ```text
 Learning-machine-learning/
@@ -303,13 +416,15 @@ Cílem testování je ověřovat správnost jednotlivých komponent, jejich vzá
 | `test_network_preview.py` | Správnost vizualizované architektury |
 | `test_integration.py` | Spolupráce komponent, navigace, import a export modelů |
 
+Testování zahrnuje mimo jiné ověřování různých konfigurací neuronových sítí, klasifikačních a regresních úloh, předzpracování dat a zachování predikčního chování modelu po jeho exportu a následném importu.
+
 ### Spuštění všech testů
 
 ```bash
 python -m pytest tests/ -v
 ```
 
-### Spuštění testů se stručným výpisem
+### Stručný výpis výsledků
 
 ```bash
 python -m pytest tests/ -q
@@ -327,43 +442,96 @@ Projekt využívá GitHub Actions pro automatizované spouštění testů.
 
 Automatizované testování pomáhá udržovat kvalitu zdrojového kódu a ověřovat, že nové funkce a architektonické změny nenarušují již existující funkcionalitu.
 
-## Plány dalšího vývoje (Roadmap)
+Výsledky automatizovaných testů jsou dostupné v sekci [Actions](https://github.com/MaStr16/Learning-machine-learning/actions).
 
-Projekt je ve fázi aktivního vývoje. Další rozvoj se zaměří především na rozšíření didaktických možností, podporu dalších architektur neuronových sítí, interoperabilitu modelů a kvalitu zdrojového kódu.
+## Plány dalšího vývoje
+
+Learning Machine Learning je dlouhodobý vzdělávací projekt. Jeho další rozvoj se zaměří na rozšiřování podporovaných oblastí strojového učení, názornější vysvětlování jejich principů a větší možnosti praktického využití natrénovaných modelů.
 
 ### 1. Import a export modelů
+
+Cílem je umožnit využívání modelů i mimo samotnou aplikaci LML a přiblížit studentům skutečné nasazování modelů strojového učení.
 
 - [x] Export modelů ve formátu `.lml`.
 - [x] Import modelů ve formátu `.lml`.
 - [x] Úprava predikčního rozhraní importovaných modelů.
 - [ ] Export modelů ve formátu ONNX.
 - [ ] Import kompatibilních modelů ve formátu ONNX.
-- [ ] Export modelů ve standardním formátu PyTorch.
+- [ ] Export a import kompatibilních modelů ve formátech PyTorch.
 - [ ] Export architektury, vah a biasů ve formátu JSON.
+- [ ] Export parametrů předzpracování dat.
 - [ ] Export modelů jako samostatných predikčních aplikací.
-- [ ] Rozšíření možností využití modelů mimo prostředí LML.
+- [ ] Generování Python kódu pro použití natrénovaného modelu.
 - [ ] Zvýšení bezpečnosti serializace modelů.
 - [ ] Zlepšení zpětné kompatibility exportovaných modelů.
 
-### 2. Architektury neuronových sítí
+### 2. Konvoluční neuronové sítě (CNN)
 
-- [x] Plně propojené neuronové sítě (MLP).
-- [x] Konfigurovatelný počet skrytých vrstev.
-- [x] Konfigurovatelný počet neuronů.
-- [x] Podpora různých aktivačních funkcí.
-- [ ] Konvoluční neuronové sítě (CNN).
-- [ ] Podpora obrazových datových sad.
+Další významnou oblastí vývoje bude podpora neuronových sítí určených především pro zpracování obrazových dat.
+
+Studenti by měli mít možnost nejen trénovat vlastní klasifikátory obrázků, ale také názorně pozorovat, jak konvoluční sítě postupně získávají z obrazových dat jednotlivé příznaky.
+
+- [ ] Import obrazových datových sad.
+- [ ] Tvorba vlastních konvolučních neuronových sítí.
 - [ ] Konfigurovatelné konvoluční vrstvy.
-- [ ] Konfigurovatelné filtry a konvoluční jádra.
-- [ ] Pooling vrstvy.
+- [ ] Nastavení počtu a velikosti konvolučních filtrů.
+- [ ] Nastavení parametrů Stride a Padding.
+- [ ] Max Pooling a Average Pooling.
+- [ ] Vizualizace konvolučních jader.
 - [ ] Vizualizace příznakových map (Feature Maps).
-- [ ] Podpora dalších architektur neuronových sítí.
+- [ ] Názorná demonstrace fungování konvoluce.
+- [ ] Rozpoznávání ručně psaných číslic.
+- [ ] Klasifikace vlastních obrázků.
+- [ ] Interaktivní kreslicí plocha pro testování modelů.
 
-### 3. Trénování a vyhodnocování modelů
+### 3. Embeddingy a vektorová reprezentace informací
+
+Samostatnou oblastí dalšího vývoje bude práce s embeddingy, tedy učenými vektorovými reprezentacemi slov, tokenů a dalších objektů.
+
+Cílem je studentům přiblížit, jak mohou neuronové sítě reprezentovat informace pomocí číselných vektorů a jak mohou vztahy mezi těmito vektory odrážet vztahy mezi reprezentovanými objekty.
+
+Tato část projektu by měla sloužit také jako praktický úvod do zpracování přirozeného jazyka (Natural Language Processing, NLP) a principů využívaných velkými jazykovými modely (LLM).
+
+- [ ] Import a zpracování textových datových sad.
+- [ ] Základní tokenizace textu.
+- [ ] Tvorba slovníku tokenů.
+- [ ] Demonstrace One-Hot Encoding textových dat.
+- [ ] Porovnání One-Hot Encoding a hustých vektorových reprezentací.
+- [ ] Trénování vlastních slovních embeddingů.
+- [ ] Demonstrace principů Word2Vec.
+- [ ] Implementace architektury Continuous Bag of Words (CBOW).
+- [ ] Implementace architektury Skip-gram.
+- [ ] Nastavitelná dimenze embeddingů.
+- [ ] Nastavitelná velikost kontextového okna.
+- [ ] Vizualizace matice embeddingů.
+- [ ] Výpočet kosinové podobnosti mezi vektory.
+- [ ] Vyhledávání nejpodobnějších slov.
+- [ ] Vizualizace matice podobnosti slov.
+- [ ] Vizualizace vektorového prostoru ve 2D a 3D.
+- [ ] Redukce dimenzionality pomocí PCA nebo dalších metod.
+- [ ] Experimentování s vektorovými operacemi a slovními analogiemi.
+- [ ] Sledování změn embeddingů v průběhu trénování.
+- [ ] Porovnávání embeddingů vytvořených nad různými textovými korpusy.
+- [ ] Import a export natrénovaných embeddingů.
+- [ ] Demonstrace rozdílu mezi statickými a kontextovými embeddingy.
+
+#### Příklady budoucích výukových experimentů
+
+- Jakým způsobem lze slovo reprezentovat pomocí čísel?
+- Proč se slova vyskytující se v podobných kontextech mohou nacházet blízko sebe ve vektorovém prostoru?
+- Jak ovlivňuje velikost textového korpusu kvalitu embeddingů?
+- Jaký vliv má velikost kontextového okna?
+- Co se stane, pokud změníme počet dimenzí embeddingu?
+- Jak lze matematicky vyjádřit podobnost dvou slov?
+- Jaké vztahy mezi slovy lze zachytit pomocí vektorových operací?
+- Jak se liší reprezentace stejného slova v různých kontextech?
+
+Dlouhodobým cílem této části je vytvořit názorný přechod od klasických neuronových sítí k principům moderních jazykových modelů.
+
+### 4. Trénování a vyhodnocování modelů
 
 - [x] Konfigurovatelné parametry trénování.
-- [x] Podpora více optimalizátorů.
-- [x] Podpora více ztrátových funkcí.
+- [x] Podpora více optimalizátorů a ztrátových funkcí.
 - [x] Vizualizace průběhu trénování.
 - [x] Detailní přehled testovacích predikcí.
 - [ ] Trénování po dávkách (Mini-batch Training).
@@ -376,28 +544,35 @@ Projekt je ve fázi aktivního vývoje. Další rozvoj se zaměří především
 - [ ] Další hodnoticí metriky (Precision, Recall, F1-score).
 - [ ] Porovnávání více natrénovaných modelů.
 - [ ] Ukládání a porovnávání trénovacích experimentů.
+- [ ] Možnost přerušení a pokračování trénování.
 
-### 4. Didaktické a vizualizační funkce
+### 5. Didaktické a vizualizační funkce
+
+Jedním z hlavních směrů dalšího vývoje je rozšiřování aplikace o interaktivní výukové prvky, které studentům umožní nahlédnout do vnitřních mechanismů neuronových sítí.
 
 - [x] Dynamická vizualizace architektury neuronové sítě.
 - [x] Interaktivní experimentování s parametry.
 - [x] Vizualizace průběhu učení.
+- [x] Přiložená cvičná datová sada založená na datech Gapminderu.
 - [ ] Didaktické popisy jednotlivých parametrů.
 - [ ] Kontextová nápověda a vysvětlivky odborných pojmů.
+- [ ] Interaktivní slovník pojmů strojového učení.
 - [ ] Interaktivní vizualizace aktivačních funkcí.
 - [ ] Vizualizace vah a biasů jednotlivých neuronů.
 - [ ] Sledování změn vah v průběhu trénování.
 - [ ] Krokování dopředného průchodu (Forward Propagation).
-- [ ] Vizualizace zpětného šíření chyby (Backpropagation).
+- [ ] Vizualizace zpětného šíření gradientů (Backpropagation).
 - [ ] Vizualizace gradientního sestupu.
 - [ ] Demonstrace přeučení a nedoučení modelu (Overfitting, Underfitting).
+- [ ] Vizualizace rozhodovacích hranic neuronových sítí.
 - [ ] Názorná demonstrace fungování konvolučních filtrů.
-- [ ] Interaktivní experimenty s neuronovými sítěmi.
-- [ ] Připravené výukové datové sady.
+- [ ] Interaktivní vizualizace embeddingů.
+- [ ] Další připravené výukové datové sady.
+- [ ] Řízené výukové experimenty.
 - [ ] Výukové scénáře a pracovní listy pro studenty.
 - [ ] Metodické materiály pro učitele.
 
-### 5. Uživatelské rozhraní
+### 6. Uživatelské rozhraní a dostupnost
 
 - [x] Grafické rozhraní pro konfiguraci dat.
 - [x] Grafické rozhraní pro konfiguraci neuronové sítě.
@@ -408,9 +583,10 @@ Projekt je ve fázi aktivního vývoje. Další rozvoj se zaměří především
 - [ ] Vícejazyčné uživatelské rozhraní.
 - [ ] Ukládání a načítání konfigurací trénování.
 - [ ] Správa více natrénovaných modelů.
+- [ ] Publikování stabilních verzí prostřednictvím GitHub Releases.
 - [ ] Distribuce aplikace bez nutnosti samostatné instalace Pythonu.
 
-### 6. Architektura projektu a kvalita kódu
+### 7. Architektura projektu a kvalita kódu
 
 - [x] Sjednocení pojmenování modulů.
 - [x] Rozdělení projektu do Python balíčků.
@@ -426,6 +602,23 @@ Projekt je ve fázi aktivního vývoje. Další rozvoj se zaměří především
 - [ ] Centralizované řízení aplikace.
 - [ ] Rozšíření pokrytí automatizovanými testy.
 - [ ] Dokumentace pro vývojáře.
+
+### 8. Další zvažované oblasti
+
+V dlouhodobém horizontu může být projekt rozšířen také o další oblasti strojového učení a umělé inteligence.
+
+- [ ] Učení bez učitele (Unsupervised Learning).
+- [ ] Shlukování dat (Clustering).
+- [ ] Autoenkodéry.
+- [ ] Redukce dimenzionality.
+- [ ] Posilované učení (Reinforcement Learning).
+- [ ] Rekurentní neuronové sítě (RNN).
+- [ ] Mechanismus pozornosti (Attention).
+- [ ] Zjednodušené demonstrace architektury Transformer.
+- [ ] Demonstrace predikce následujícího tokenu.
+- [ ] Základní principy fungování jazykových modelů.
+
+Tyto oblasti představují možné dlouhodobé směry rozvoje, nikoliv závazný harmonogram implementace.
 
 ## Použité technologie
 
@@ -443,30 +636,8 @@ Projekt je ve fázi aktivního vývoje. Další rozvoj se zaměří především
 | pytest | Automatizované testování |
 | GitHub Actions | Kontinuální integrace |
 
-## Didaktická koncepce projektu
-
-Strojové učení by nemělo být vnímáno pouze jako černá skříňka, která přijímá vstupní data a poskytuje výsledky.
-
-Learning Machine Learning se snaží uživatelům přiblížit souvislosti mezi vstupními daty, architekturou neuronové sítě, parametry trénování a výslednou kvalitou modelu.
-
-Namísto výhradní orientace na dosažení co nejvyšší přesnosti modelu projekt podporuje experimentování, formulování hypotéz a pozorování důsledků jednotlivých rozhodnutí.
-
-Aplikace by měla uživatelům pomoci hledat odpovědi například na následující otázky:
-
-- Jak ovlivňuje počet neuronů schopnost sítě učit se?
-- Co se stane, pokud přidáme další skrytou vrstvu?
-- Proč potřebujeme aktivační funkce?
-- Jak ovlivňuje Learning Rate průběh trénování?
-- Jaký je rozdíl mezi jednotlivými optimalizátory?
-- Proč rozdělujeme data na trénovací a testovací množinu?
-- Proč může model dosahovat dobrých výsledků na trénovacích datech, ale selhávat na nových datech?
-- Jak se v průběhu učení mění váhy a biasy neuronů?
-- Jak neuronová síť reprezentuje informace?
-
-Dlouhodobým cílem projektu je vytvořit komplexní interaktivní prostředí, ve kterém si uživatelé mohou principy strojového učení nejen teoreticky osvojit, ale také prakticky vyzkoušet.
-
 ## Stav projektu
 
-Projekt je v aktivním vývoji. Nové funkce, architektonická vylepšení a výukové materiály budou přidávány postupně.
+Projekt je v aktivním vývoji a je postupně rozšiřován na základě zkušeností s praktickou výukou strojového učení.
 
-Jednotlivé položky roadmapy představují plánované nebo zvažované směry dalšího vývoje, nikoliv závazný harmonogram.
+Dlouhodobou vizí je vytvořit jednotné interaktivní výukové prostředí, ve kterém bude možné postupně objevovat principy umělé inteligence – od jednoduchého neuronu přes plně propojené a konvoluční neuronové sítě až po embeddingy a základní mechanismy jazykových modelů.
