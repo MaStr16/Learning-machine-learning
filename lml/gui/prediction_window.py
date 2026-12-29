@@ -39,9 +39,24 @@ class PredictionGUI:
             else:
                 cats=bundle['prep'].named_transformers_['category'].named_steps['onehotencoder'].categories_
                 columns=[x for x in p.inputs if x not in bundle['numeric']]
-                choices=list(cats[columns.index(c)])
-                ttk.Combobox(f,textvariable=v,values=choices,state='readonly').pack(fill='x')
-                v.set(choices[0])
+                choices = [''] + list(cats[columns.index(c)])
+
+                ttk.Combobox(
+                    f,
+                    textvariable=v,
+                    values=choices,
+                    state='readonly'
+                ).pack(fill='x')
+
+                v.set('')
+
+        ttk.Label(
+            f,
+            text='Nevyplněné vstupy budou automaticky doplněny. '
+                 'Predikce může být méně spolehlivá.',
+            wraplength=550,
+            foreground='gray'
+        ).pack(anchor='w', pady=(10, 0))
 
         # Predikční tlačítko a výsledky
         ttk.Button(f,text=p.button,command=self.predict).pack(fill='x',pady=12)

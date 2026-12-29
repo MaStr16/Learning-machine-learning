@@ -91,20 +91,12 @@ def test_softmax_or_raw_output(bundle, values):
 # 2. VALIDACE UŽIVATELSKÝCH VSTUPŮ
 # =============================================================================
 
-@pytest.mark.parametrize('invalid', ['', 'abc', 'NaN', 'inf', '-inf'])
+@pytest.mark.parametrize('invalid', ['abc', 'NaN', 'inf', '-inf'])
 def test_invalid_numeric_input(bundle, values, invalid):
     # Prázdný text, nečíselný text a nekonečné hodnoty musí být odmítnuty.
     values['X'] = invalid
     with pytest.raises(ValueError):
         Predictor(bundle).predict(values)
-
-
-def test_missing_input(bundle, values):
-    # Pokud chybí povinný vstupní sloupec, očekáváme KeyError.
-    del values['X']
-    with pytest.raises(KeyError):
-        Predictor(bundle).predict(values)
-
 
 def test_decimal_comma(bundle, values):
     # Česká desetinná čárka musí dát stejnou predikci jako desetinná tečka.
@@ -171,3 +163,89 @@ def test_nonfinite_model_output(bundle, values, monkeypatch):
                         lambda x: torch.full((len(x), sum(bundle['sizes'])), float('nan')))
     with pytest.raises(ValueError, match='Neplatná predikce'):
         Predictor(bundle).predict(values)
+
+# =============================================================================
+# 4. PREDIKCE S NEÚPLNÝMI VSTUPY
+# =============================================================================
+
+@pytest.mark.parametrize('missing', ['', ' ', None, np.nan])
+def test_missing_numeric_input(bundle, values, missing):
+    # Chybějící numerická hodnota musí být nahrazena mediánem
+    # vypočítaným z trénovacích dat.
+
+    predictor = Predictor(bundle)
+
+    imputer = (
+        bundle['prep']
+        .named_transformers_['numeric']
+        .named_steps['simpleimputer']
+    )
+
+    median = float(imputer.statistics_[0])
+
+    values['X'] = str(median)
+    expected = predictor.predict(values)
+
+    values['X'] = missing
+    actual = predictor.predict(values)
+
+    assert actual == expected
+
+
+@pytest.mark.parametrize('missing', ['', ' ', None, np.nan])
+def test_missing_categorical_input(bundle, values, missing):
+    # Chybějící kategoriální hodnota musí být nahrazena
+    # speciální kategorií (missing).
+
+    predictor = Predictor(bundle)
+
+    values['Category'] = '(missing)'
+    expected = predictor.predict(values)
+
+    values['Category'] = missing
+    actual = predictor.predict(values)
+
+    assert actual == expected
+
+
+@pytest.mark.parametrize('column', ['X', 'Category'])
+def test_missing_input_key(bundle, values, column):
+    # Chybějící klíč musí mít stejný význam
+    # jako prázdná vstupní hodnota.
+
+    predictor = Predictor(bundle)
+
+    values[column] = ''
+    expected = predictor.predict(values)
+
+    del values[column]
+    actual = predictor.predict(values)
+
+    assert actual == expected
+
+
+@pytest.mark.parametrize('missing', ['', ' ', None, np.nan])
+def test_all_inputs_missing(bundle, missing):
+    # Predikce bez jediného zadaného vstupu
+    # musí být odmítnuta.
+
+    values = {
+        'X': missing,
+        'Category': missing
+    }
+
+    with pytest.raises(
+        ValueError,
+        match='Zadejte alespoň jednu vstupní hodnotu'
+    ):
+        Predictor(bundle).predict(values)
+
+
+def test_empty_input_dictionary(bundle):
+    # Zcela prázdný slovník musí být odmítnut.
+
+    with pytest.raises(
+        ValueError,
+        match='Zadejte alespoň jednu vstupní hodnotu'
+    ):
+        Predictor(bundle).predict({})
