@@ -75,7 +75,7 @@ Aplikace umožňuje trénování neuronových sítí nad vlastními tabulkovými
 - Rozdělení dat na trénovací a testovací množinu.
 - Podpora více vstupních i výstupních proměnných.
 
-![Úvodní okno pro výběr zdrojových dat, vstupů a výstupů a nastavení predikčního rozhraní.](docs/images/01_uvodni_okno.webp)
+![Úvodní okno pro výběr zdrojových dat, vstupů a výstupů a nastavení predikčního rozhraní.](docs/images/01_uvodni_okno.png)
 
 *Úvodní okno pro výběr zdrojových dat, vstupů a výstupů a nastavení predikčního rozhraní.*
 
@@ -150,7 +150,7 @@ Vizualizace zohledňuje:
 
 Náhled se automaticky aktualizuje při změně relevantních parametrů. Studenti tak mohou okamžitě pozorovat, jak jejich rozhodnutí ovlivňují výslednou architekturu modelu.
 
-![Náhled klasifikační sítě se třemi skrytými vrstvami (16, 8 a 8 neuronů) a devíti výstupními třídami.](docs/images/02_pred_treninkem.webp)
+![Náhled klasifikační sítě se třemi skrytými vrstvami (16, 8 a 8 neuronů) a devíti výstupními třídami.](docs/images/02_pred_treninkem.png)
 
 *Náhled klasifikační sítě se třemi skrytými vrstvami (16, 8 a 8 neuronů) a devíti výstupními třídami.*
 
@@ -172,15 +172,15 @@ Aplikace poskytuje:
 - Detailní přehled jednotlivých testovacích vzorků v samostatném okně.
 - Opakované trénování s různými konfiguracemi a návrat k výběru dat bez restartování aplikace.
 
-![Graf trénovací ztráty po 100 epochách a souhrn výsledků na testovacích datech.](docs/images/03_po_treninku.webp)
+![Graf trénovací ztráty po 100 epochách a souhrn výsledků na testovacích datech.](docs/images/03_po_treninku.png)
 
 *Graf trénovací ztráty po 100 epochách a souhrn výsledků na testovacích datech.*
 
-![Detail hodnot ztrátové funkce a jejich změn v jednotlivých epochách.](docs/images/04_detail1.webp)
+![Detail hodnot ztrátové funkce a jejich změn v jednotlivých epochách.](docs/images/04_detail1.png)
 
 *Detail hodnot ztrátové funkce a jejich změn v jednotlivých epochách.*
 
-![Porovnání skutečných a predikovaných tříd na testovacích datech; zeleně správné a červeně chybné predikce.](docs/images/05_detail2.webp)
+![Porovnání skutečných a predikovaných tříd na testovacích datech; zeleně správné a červeně chybné predikce.](docs/images/05_detail2.png)
 
 *Porovnání skutečných a predikovaných tříd na testovacích datech; zeleně správné a červeně chybné predikce.*
 
@@ -207,7 +207,7 @@ Predikční rozhraní podporuje:
 
 Studenti tak mohou vytvářet vlastní jednoduché aplikace využívající umělou inteligenci, aniž by museli programovat jejich uživatelské rozhraní.
 
-![Ukázka klasifikace očekávané délky života do devíti tříd podle příjmu a HDP na osobu, včetně skóre Softmaxu.](docs/images/06_predikce.webp)
+![Ukázka klasifikace očekávané délky života do devíti tříd podle příjmu a HDP na osobu, včetně skóre Softmaxu.](docs/images/06_predikce.png)
 
 *Ukázka klasifikace očekávané délky života do devíti tříd podle příjmu a HDP na osobu, včetně skóre Softmaxu.*
 
@@ -233,7 +233,7 @@ Do budoucna je plánována podpora dalších formátů umožňujících využív
 
 > **Bezpečnostní upozornění:** Současný formát využívá serializaci Python objektů. Načtení nedůvěryhodného souboru může spustit libovolný kód. Importujte pouze modely z důvěryhodných zdrojů. Kompatibilita závisí také na verzích použitých knihoven.
 
-![Úprava zobrazovaných popisků a vzhledu při importu natrénovaného modelu.](docs/images/07_import.webp)
+![Úprava zobrazovaných popisků a vzhledu při importu natrénovaného modelu.](docs/images/07_import.png)
 
 *Úprava zobrazovaných popisků a vzhledu při importu natrénovaného modelu.*
 
