@@ -52,7 +52,7 @@ class PredictionGUI:
 
         ttk.Label(
             f,
-            text='Nevyplněné vstupy budou automaticky doplněny. '
+            text='Nevyplněné vstupy budou automaticky doplněny mediánem tréninkových dat. '
                  'Predikce může být méně spolehlivá.',
             wraplength=550,
             foreground='gray'

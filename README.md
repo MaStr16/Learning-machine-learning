@@ -4,7 +4,8 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
 ![Tkinter](https://img.shields.io/badge/GUI-Tkinter-blue)
 ![pytest](https://img.shields.io/badge/Testing-pytest-0A9EDC?logo=pytest&logoColor=white)
-![Version](https://img.shields.io/badge/Version-1.0.0-blue)
+![Version](https://img.shields.io/badge/Version-1.1.0-blue)
+[![Python tests](https://github.com/MaStr16/Learning-machine-learning/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/MaStr16/Learning-machine-learning/actions/workflows/tests.yml)
 ![Status](https://img.shields.io/badge/Status-Active%20Development-green)
 
 **Interaktivní výukové prostředí pro objevování, tvorbu, trénování a pochopení neuronových sítí.**
@@ -20,8 +21,9 @@ Hlavním cílem projektu není pouze vytvořit funkční model, ale především
 ## Obsah
 
 - [Didaktická koncepce](#didaktická-koncepce)
-- [Verze 1.0 – plně propojené neuronové sítě](#verze-10--plně-propojené-neuronové-sítě)
-- [Omezení verze 1.0](#omezení-verze-10)
+- [Novinky ve verzi 1.1.0](#novinky-ve-verzi-110)
+- [Současná funkcionalita – plně propojené neuronové sítě](#současná-funkcionalita--plně-propojené-neuronové-sítě)
+- [Omezení verze 1.1](#omezení-verze-11)
 - [Cvičná datová sada](#cvičná-datová-sada)
 - [Instalace a spuštění](#instalace-a-spuštění)
 - [Práce s aplikací](#práce-s-aplikací)
@@ -30,7 +32,7 @@ Hlavním cílem projektu není pouze vytvořit funkční model, ale především
 - [Plány dalšího vývoje](#plány-dalšího-vývoje)
 - [Použité technologie](#použité-technologie)
 - [Verze a stav projektu](#verze-a-stav-projektu)
-- [Autor projektu](#autor-projektu)
+- [Historie změn](CHANGELOG.md)
 
 ## Didaktická koncepce
 
@@ -54,9 +56,22 @@ Aplikace umožňuje hledat odpovědi například na následující otázky:
 
 Dlouhodobým cílem je vytvořit komplexní výukové prostředí pokrývající nejen klasické plně propojené neuronové sítě, ale také konvoluční sítě, vektorové reprezentace informací (embeddingy) a další principy využívané moderní umělou inteligencí.
 
-## Verze 1.0 – plně propojené neuronové sítě
+## Novinky ve verzi 1.1.0
 
-První vydání LML pokrývá celý pracovní postup učení s učitelem nad tabulkovými daty: od importu a přípravy dat přes konfiguraci a trénování modelu až po vyhodnocení, predikci a sdílení natrénované sítě.
+Hlavní novinkou je **predikce s neúplnými vstupy**. Uživatel již nemusí znát všechny vstupní hodnoty, aby mohl využít natrénovaný model.
+
+- Numerické vstupy lze ponechat prázdné; doplní se mediánem trénovacích dat.
+- Kategoriální vstupy lze ponechat prázdné; zpracují se jako chybějící kategorie.
+- Stačí vyplnit alespoň jeden platný vstup. Zcela prázdný formulář je odmítnut.
+- Funkce je dostupná pro klasifikační i regresní modely, včetně modelů importovaných ze souboru `.lml`.
+- Predikční okno upozorňuje, že při neúplných vstupech může být predikce méně spolehlivá.
+- Rozšířené automatizované testy ověřují správnost imputace a její zachování po exportu a importu.
+
+Podrobný přehled změn je v souboru [CHANGELOG.md](CHANGELOG.md).
+
+## Současná funkcionalita – plně propojené neuronové sítě
+
+LML pokrývá celý pracovní postup učení s učitelem nad tabulkovými daty: od importu a přípravy dat přes konfiguraci a trénování modelu až po vyhodnocení, predikci a sdílení natrénované sítě.
 
 ### Práce s daty
 
@@ -66,7 +81,7 @@ Aplikace umožňuje trénování neuronových sítí nad vlastními tabulkovými
 - Uživatelský výběr vstupních a výstupních proměnných.
 - Podpora numerických a kategoriálních dat.
 - Automatické předzpracování dat.
-- Zpracování chybějících vstupních hodnot při trénování: doplnění numerických hodnot mediánem a kategoriálních hodnot speciální kategorií.
+- Zpracování chybějících vstupních hodnot při trénování i predikci pomocí SimpleImputeru: numerické hodnoty se doplňují mediánem vypočteným z trénovací množiny, kategoriální hodnoty speciální kategorií `(missing)`. Při predikci se využívá již naučené předzpracování.
 - Odstranění záznamů s chybějícími výstupními hodnotami.
 - Čištění a validace dat.
 - Standardizace numerických vstupů.
@@ -196,7 +211,8 @@ Predikční rozhraní podporuje:
 
 - Zadávání numerických hodnot s desetinnou čárkou nebo tečkou.
 - Validace a automatické předzpracování vstupních hodnot.
-- Výběr kategoriálních hodnot z rozbalovacích seznamů.
+- Výběr kategoriálních hodnot z rozbalovacích seznamů, včetně prázdné volby.
+- Predikce s neúplnými vstupy bez opětovného trénování.
 - Klasifikační a regresní predikce.
 - Zobrazení skóre Softmaxu jednotlivých tříd (nejde nutně o kalibrované pravděpodobnosti správnosti).
 - Více výstupních proměnných.
@@ -211,6 +227,20 @@ Studenti tak mohou vytvářet vlastní jednoduché aplikace využívající umě
 
 *Ukázka klasifikace očekávané délky života do devíti tříd podle příjmu a HDP na osobu, včetně skóre Softmaxu.*
 
+#### Predikce s neúplnými vstupy (SimpleImputer)
+
+Například pokud síť predikuje očekávanou délku života (LE) na základě GDP a Income, lze zadat pouze GDP a pole Income ponechat prázdné. Model použije pro Income medián vypočtený z trénovacích dat.
+
+| Typ vstupu | Způsob zpracování chybějící hodnoty |
+|---|---|
+| Numerický | Nahrazení mediánem trénovací množiny a následná standardizace. |
+| Kategoriální | Nahrazení hodnotou `(missing)` a následný One-Hot Encoding. Pokud se encoder s touto kategorií při trénování nesetkal, zakóduje ji jako neznámou kategorii (samé nuly v příslušném bloku). |
+| Všechny vstupy prázdné | Predikce se neprovede; aplikace vyžádá alespoň jednu hodnotu. |
+
+Doplňování chybějících hodnot neznamená, že síť zná jejich skutečné hodnoty. Jde o předzpracování dat, nikoli o samostatnou predikci chybějících vstupů. Model se při predikci znovu netrénuje a jeho váhy se nemění.
+
+**Didaktický experiment:** Studenti mohou porovnat predikci se všemi vstupy s predikcemi po postupném vynechání jednotlivých hodnot. Získají tak představu o citlivosti modelu na dostupnost vstupních informací. Změna výsledku sama o sobě není důkazem příčinné závislosti ani přesnosti predikce.
+
 ### Import a export modelů
 
 Natrénované modely lze exportovat a následně importovat prostřednictvím nativního formátu `.lml`.
@@ -219,13 +249,13 @@ Exportovaný model obsahuje:
 
 - Architekturu neuronové sítě.
 - Natrénované váhy a biasy.
-- Parametry předzpracování dat.
+- Parametry předzpracování dat včetně naučených imputerů, standardizace a kódování kategorií.
 - Informace o kódování výstupních hodnot.
 - Definice vstupních a výstupních proměnných.
 - Typ úlohy strojového učení.
 - Konfiguraci predikčního rozhraní.
 
-Původní trénovací datová sada není součástí exportovaného modelu.
+Původní trénovací datová sada není součástí exportovaného modelu. Parametry imputace jsou však uloženy spolu s modelem, takže funkce predikce s neúplnými vstupy nevyžaduje původní dataset. Verze formátu `.lml` zůstává stejná (1).
 
 Model lze importovat z úvodního i predikčního okna. Model lze po importu okamžitě používat k predikcím bez nutnosti opětovného trénování. Současně lze upravit názvy vstupních a výstupních polí i další prvky predikčního rozhraní.
 
@@ -237,11 +267,12 @@ Do budoucna je plánována podpora dalších formátů umožňujících využív
 
 *Úprava zobrazovaných popisků a vzhledu při importu natrénovaného modelu.*
 
-## Omezení verze 1.0
+## Omezení verze 1.1
 
 - Podpora plně propojených sítí a tabulkových dat, nikoli CNN nebo textových modelů.
 - Pouze učení s učitelem; všechny výstupy jednoho modelu mají stejný typ úlohy (klasifikace nebo regrese).
-- Při interaktivní predikci je nutné zadat všechny vstupy.
+- Při interaktivní predikci musí být zadán alespoň jeden platný vstup.
+- Imputace využívá jednoduché pevné strategie; při velkém počtu chybějících hodnot nebo neobvyklých vstupech může být predikce méně spolehlivá. Aplikace automaticky nevyhodnocuje míru nejistoty způsobenou imputací.
 - Rozdělení dat na trénovací a testovací množinu bez samostatné validační množiny.
 - Omezený výběr hodnoticích metrik a regularizačních technik.
 - Export pouze do nativního formátu `.lml`; pro použití je potřeba kompatibilní prostředí LML.
@@ -274,7 +305,7 @@ Datová sada je určena především pro první experimenty se strojovým učen�
 | Změna Learning Rate | Co se stane, pokud se síť učí příliš rychle nebo příliš pomalu? |
 | Změna počtu epoch | Jak dlouho je vhodné model trénovat? |
 | Změna optimalizátoru | Učí se všechny optimalizátory stejně rychle? |
-| Odebrání vstupní proměnné | Jak důležitá je daná informace pro výslednou predikci? |
+| Vynechání hodnoty při predikci | Jak se výsledek změní, pokud model některý údaj nezná? |
 | Změna velikosti testovací množiny | Jak množství trénovacích dat ovlivňuje výsledky? |
 | Změna náhodného seedu | Proč mohou stejně nakonfigurované modely dosahovat různých výsledků? |
 
@@ -383,7 +414,7 @@ Aplikaci následně spustíte příkazem:
 7. Nastavte parametry trénování.
 8. Spusťte trénování.
 9. Sledujte průběh učení a vyhodnoťte výsledky.
-10. Používejte natrénovaný model k predikcím.
+10. Používejte natrénovaný model k predikcím; neznámé vstupy můžete ponechat prázdné, pokud zadáte alespoň jednu platnou hodnotu.
 11. Volitelně exportujte model pro pozdější použití.
 
 Alternativně lze přímo importovat již natrénovaný model ve formátu `.lml`.
@@ -444,6 +475,7 @@ Learning-machine-learning/
 │   └── test_integration.py
 │
 ├── .gitignore
+├── CHANGELOG.md
 ├── main.py
 ├── requirements.txt
 └── README.md
@@ -477,13 +509,21 @@ Cílem testování je ověřovat správnost jednotlivých komponent, jejich vzá
 | `test_data.py` | Načítání, čištění a validace dat |
 | `test_model.py` | Architektura neuronových sítí, aktivační a ztrátové funkce |
 | `test_training.py` | Trénování, optimalizátory a vyhodnocování modelů |
-| `test_prediction.py` | Predikce natrénovaných modelů |
+| `test_prediction.py` | Predikce natrénovaných modelů, validace vstupů, imputace a její zachování po importu |
 | `test_network_preview.py` | Správnost vizualizované architektury |
 | `test_integration.py` | Spolupráce komponent, navigace, import a export modelů |
 
 Testování zahrnuje mimo jiné ověřování různých konfigurací neuronových sítí, klasifikačních a regresních úloh, předzpracování dat a zachování predikčního chování modelu po jeho exportu a následném importu.
 
+Při ověření verze 1.1.0 prošlo všech **169 testovacích případů**, z toho 58 v modulu `test_prediction.py`. Testy neúplných vstupů pokrývají klasifikaci i regresi, ověřují medián trénovacích dat, kódování chybějících kategorií, skutečný tensor předávaný síti, odmítnutí prázdného zadání a zachování imputace po exportu a importu. Předzpracování se při predikci nesmí znovu učit.
+
 ### Spuštění všech testů
+
+Pokud pytest ještě není nainstalovaný, spusťte nejprve:
+
+```bash
+python -m pip install pytest
+```
 
 ```bash
 python -m pytest tests/ -v
@@ -674,7 +714,9 @@ Jedním z hlavních směrů dalšího vývoje je rozšiřování aplikace o inte
 - [x] Standardizace numerických vstupů.
 - [x] One-Hot Encoding kategoriálních vstupů.
 - [x] Doplňování chybějících vstupních hodnot při trénování (SimpleImputer).
-- [ ] Predikce s neúplnými vstupy pomocí již naučeného předzpracování.
+- [x] Predikce s neúplnými vstupy pomocí již naučeného předzpracování.
+- [x] Zachování funkčnosti imputace po exportu a importu modelu.
+- [x] Automatizované testování predikcí s neúplnými vstupy.
 - [ ] Volitelné metody doplňování chybějících hodnot (KNNImputer, IterativeImputer).
 - [ ] Indikátory chybějících hodnot (Missing Indicators).
 - [ ] Trénování s náhodně vynechávanými vstupy (Feature Dropout).
@@ -715,7 +757,11 @@ Tyto oblasti představují možné dlouhodobé směry rozvoje, nikoliv závazný
 
 ## Verze a stav projektu
 
-Verze **1.0.0** představuje první ucelenou generaci LML zaměřenou na plně propojené neuronové sítě. Projekt je nadále v aktivním vývoji a je postupně rozšiřován na základě zkušeností s praktickou výukou strojového učení.
+Verze **1.0.0** představuje první ucelené vydání LML zaměřené na plně propojené neuronové sítě. Verze **1.1.0** přidává podporu predikcí s neúplnými vstupy a rozšiřuje související testování.
+
+Projekt používá verzování ve formátu MAJOR.MINOR.PATCH: zásadní nekompatibilní změny, zpětně kompatibilní nové funkce a opravy chyb. Verze aplikace je nezávislá na verzi souborového formátu `.lml`.
+
+Projekt je nadále v aktivním vývoji a je postupně rozšiřován na základě zkušeností s praktickou výukou strojového učení. Historii změn jednotlivých verzí najdete v souboru [CHANGELOG.md](CHANGELOG.md).
 
 Přehled publikovaných vydání je dostupný v sekci [Releases](https://github.com/MaStr16/Learning-machine-learning/releases).
 
