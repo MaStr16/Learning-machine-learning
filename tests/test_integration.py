@@ -6,7 +6,7 @@ import torch
 
 from lml.data.dataset import Project, load_data, clean
 from lml.network.trainer import Model, train
-from lml.gui.prediction_window import Predictor
+from lml.network.predictor import Predictor
 
 
 # =============================================================================

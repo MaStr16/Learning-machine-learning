@@ -5,7 +5,7 @@ import torch
 
 from lml.data.dataset import Project
 from lml.network.trainer import train
-from lml.gui.prediction_window import Predictor
+from lml.network.predictor import Predictor
 
 
 # =============================================================================
