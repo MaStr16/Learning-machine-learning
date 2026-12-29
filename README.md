@@ -4,7 +4,8 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
 ![Tkinter](https://img.shields.io/badge/GUI-Tkinter-blue)
 ![pytest](https://img.shields.io/badge/Testing-pytest-0A9EDC?logo=pytest&logoColor=white)
-![Status](https://img.shields.io/badge/Status-In%20Development-orange)
+![Version](https://img.shields.io/badge/Version-1.0.0-blue)
+![Status](https://img.shields.io/badge/Status-Active%20Development-green)
 
 **Interaktivní výukové prostředí pro objevování, tvorbu, trénování a pochopení neuronových sítí.**
 
@@ -19,7 +20,8 @@ Hlavním cílem projektu není pouze vytvořit funkční model, ale především
 ## Obsah
 
 - [Didaktická koncepce](#didaktická-koncepce)
-- [Současná funkcionalita](#současná-funkcionalita)
+- [Verze 1.0 – plně propojené neuronové sítě](#verze-10--plně-propojené-neuronové-sítě)
+- [Omezení verze 1.0](#omezení-verze-10)
 - [Cvičná datová sada](#cvičná-datová-sada)
 - [Instalace a spuštění](#instalace-a-spuštění)
 - [Práce s aplikací](#práce-s-aplikací)
@@ -27,6 +29,8 @@ Hlavním cílem projektu není pouze vytvořit funkční model, ale především
 - [Testování](#testování)
 - [Plány dalšího vývoje](#plány-dalšího-vývoje)
 - [Použité technologie](#použité-technologie)
+- [Verze a stav projektu](#verze-a-stav-projektu)
+- [Autor projektu](#autor-projektu)
 
 ## Didaktická koncepce
 
@@ -50,7 +54,9 @@ Aplikace umožňuje hledat odpovědi například na následující otázky:
 
 Dlouhodobým cílem je vytvořit komplexní výukové prostředí pokrývající nejen klasické plně propojené neuronové sítě, ale také konvoluční sítě, vektorové reprezentace informací (embeddingy) a další principy využívané moderní umělou inteligencí.
 
-## Současná funkcionalita
+## Verze 1.0 – plně propojené neuronové sítě
+
+První vydání LML pokrývá celý pracovní postup učení s učitelem nad tabulkovými daty: od importu a přípravy dat přes konfiguraci a trénování modelu až po vyhodnocení, predikci a sdílení natrénované sítě.
 
 ### Práce s daty
 
@@ -60,17 +66,24 @@ Aplikace umožňuje trénování neuronových sítí nad vlastními tabulkovými
 - Uživatelský výběr vstupních a výstupních proměnných.
 - Podpora numerických a kategoriálních dat.
 - Automatické předzpracování dat.
-- Zpracování chybějících hodnot.
+- Zpracování chybějících vstupních hodnot při trénování: doplnění numerických hodnot mediánem a kategoriálních hodnot speciální kategorií.
+- Odstranění záznamů s chybějícími výstupními hodnotami.
+- Čištění a validace dat.
 - Standardizace numerických vstupů.
 - Kódování kategoriálních vstupů pomocí One-Hot Encoding.
+- Kódování tříd klasifikačních výstupů pomocí LabelEncoder.
 - Rozdělení dat na trénovací a testovací množinu.
 - Podpora více vstupních i výstupních proměnných.
+
+![Úvodní okno pro výběr zdrojových dat, vstupů a výstupů a nastavení predikčního rozhraní.](docs/images/01_uvodni_okno.webp)
+
+*Úvodní okno pro výběr zdrojových dat, vstupů a výstupů a nastavení predikčního rozhraní.*
 
 ### Podporované oblasti strojového učení
 
 | Oblast | Popis | Stav |
 |---|---|---|
-| Klasifikace | Predikce kategoriálních hodnot | Implementováno |
+| Binární a vícetřídní klasifikace | Predikce kategoriálních hodnot | Implementováno |
 | Regrese | Predikce numerických hodnot | Implementováno |
 | Vícevýstupová klasifikace | Predikce více kategoriálních proměnných | Implementováno |
 | Vícevýstupová regrese | Predikce více numerických proměnných | Implementováno |
@@ -85,14 +98,14 @@ Uživatel může vytvářet vlastní plně propojené neuronové sítě (Multila
 
 | Parametr | Význam |
 |---|---|
-| Hidden Layers | Počet skrytých vrstev a neuronů |
+| Hidden Layers | Počet skrytých vrstev a neuronů v každé vrstvě; možnost modelu bez skrytých vrstev |
 | Activation Function | Aktivační funkce skrytých neuronů |
 | Epochs | Počet průchodů trénovacími daty |
-| Learning Rate | Velikost kroku při aktualizaci parametrů modelu |
+| Learning Rate | Parametr ovlivňující velikost aktualizace parametrů modelu |
 | Optimizer | Algoritmus aktualizace vah a biasů |
-| Loss Function | Funkce vyjadřující chybu modelu |
+| Loss Function | Funkce kvantifikující nesoulad mezi predikcí a očekávaným výstupem |
 | Test Size | Podíl dat vyhrazených pro testování |
-| Random Seeds | Nastavení náhodnosti pro reprodukovatelnost experimentů |
+| Random Seeds | Nastavení náhodných seedů pro zvýšení reprodukovatelnosti experimentů |
 
 #### Podporované aktivační funkce
 
@@ -137,20 +150,41 @@ Vizualizace zohledňuje:
 
 Náhled se automaticky aktualizuje při změně relevantních parametrů. Studenti tak mohou okamžitě pozorovat, jak jejich rozhodnutí ovlivňují výslednou architekturu modelu.
 
+![Náhled klasifikační sítě se třemi skrytými vrstvami (16, 8 a 8 neuronů) a devíti výstupními třídami.](docs/images/02_pred_treninkem.webp)
+
+*Náhled klasifikační sítě se třemi skrytými vrstvami (16, 8 a 8 neuronů) a devíti výstupními třídami.*
+
 ### Trénování a vyhodnocování modelu
 
 Během trénování může uživatel sledovat průběh učení neuronové sítě a vývoj hodnoty ztrátové funkce.
 
 Aplikace poskytuje:
 
+- Trénování pomocí PyTorch a zpětného šíření gradientů (Backpropagation).
+- Trénování na pozadí bez blokování hlavního grafického rozhraní.
 - Průběžné informace o stavu trénování.
 - Graf vývoje hodnoty Loss.
 - Přehled hodnot Loss v jednotlivých epochách.
-- Vyhodnocení modelu na testovacích datech.
+- Vyhodnocení modelu a výpočet testovací ztráty na testovacích datech.
 - Přesnost klasifikace (Accuracy).
 - Průměrnou absolutní chybu u regresních úloh (MAE).
 - Porovnání skutečných a predikovaných hodnot.
-- Detailní přehled jednotlivých testovacích vzorků.
+- Detailní přehled jednotlivých testovacích vzorků v samostatném okně.
+- Opakované trénování s různými konfiguracemi a návrat k výběru dat bez restartování aplikace.
+
+![Graf trénovací ztráty po 100 epochách a souhrn výsledků na testovacích datech.](docs/images/03_po_treninku.webp)
+
+*Graf trénovací ztráty po 100 epochách a souhrn výsledků na testovacích datech.*
+
+![Detail hodnot ztrátové funkce a jejich změn v jednotlivých epochách.](docs/images/04_detail1.webp)
+
+*Detail hodnot ztrátové funkce a jejich změn v jednotlivých epochách.*
+
+![Porovnání skutečných a predikovaných tříd na testovacích datech; zeleně správné a červeně chybné predikce.](docs/images/05_detail2.webp)
+
+*Porovnání skutečných a predikovaných tříd na testovacích datech; zeleně správné a červeně chybné predikce.*
+
+Uvedená přesnost 45,69 % je výsledkem konkrétního ukázkového experimentu, nikoli obecnou mírou přesnosti aplikace.
 
 ### Interaktivní predikční aplikace
 
@@ -160,15 +194,22 @@ Uživatel může zadávat nové vstupní hodnoty a získávat predikce neuronov�
 
 Predikční rozhraní podporuje:
 
-- Zadávání numerických hodnot.
-- Výběr kategoriálních hodnot.
+- Zadávání numerických hodnot s desetinnou čárkou nebo tečkou.
+- Validace a automatické předzpracování vstupních hodnot.
+- Výběr kategoriálních hodnot z rozbalovacích seznamů.
 - Klasifikační a regresní predikce.
-- Zobrazení predikovaných pravděpodobností jednotlivých tříd.
+- Zobrazení skóre Softmaxu jednotlivých tříd (nejde nutně o kalibrované pravděpodobnosti správnosti).
 - Více výstupních proměnných.
 - Vlastní pojmenování vstupních a výstupních polí.
-- Vlastní název aplikace, nadpis a text predikčního tlačítka.
+- Vlastní název predikčního okna, nadpis a text predikčního tlačítka.
+- Oddělení zobrazovaných popisků od interních názvů sloupců.
+- Opakované predikce bez dalšího trénování.
 
 Studenti tak mohou vytvářet vlastní jednoduché aplikace využívající umělou inteligenci, aniž by museli programovat jejich uživatelské rozhraní.
+
+![Ukázka klasifikace očekávané délky života do devíti tříd podle příjmu a HDP na osobu, včetně skóre Softmaxu.](docs/images/06_predikce.webp)
+
+*Ukázka klasifikace očekávané délky života do devíti tříd podle příjmu a HDP na osobu, včetně skóre Softmaxu.*
 
 ### Import a export modelů
 
@@ -186,11 +227,25 @@ Exportovaný model obsahuje:
 
 Původní trénovací datová sada není součástí exportovaného modelu.
 
-Model lze po importu okamžitě používat k predikcím bez nutnosti opětovného trénování. Současně lze upravit názvy vstupních a výstupních polí i další prvky predikčního rozhraní.
+Model lze importovat z úvodního i predikčního okna. Model lze po importu okamžitě používat k predikcím bez nutnosti opětovného trénování. Současně lze upravit názvy vstupních a výstupních polí i další prvky predikčního rozhraní.
 
 Do budoucna je plánována podpora dalších formátů umožňujících využívat natrénované modely také mimo prostředí LML.
 
-> **Bezpečnostní upozornění:** Současný formát využívá serializaci Python objektů. Importujte pouze modely z důvěryhodných zdrojů.
+> **Bezpečnostní upozornění:** Současný formát využívá serializaci Python objektů. Načtení nedůvěryhodného souboru může spustit libovolný kód. Importujte pouze modely z důvěryhodných zdrojů. Kompatibilita závisí také na verzích použitých knihoven.
+
+![Úprava zobrazovaných popisků a vzhledu při importu natrénovaného modelu.](docs/images/07_import.webp)
+
+*Úprava zobrazovaných popisků a vzhledu při importu natrénovaného modelu.*
+
+## Omezení verze 1.0
+
+- Podpora plně propojených sítí a tabulkových dat, nikoli CNN nebo textových modelů.
+- Pouze učení s učitelem; všechny výstupy jednoho modelu mají stejný typ úlohy (klasifikace nebo regrese).
+- Při interaktivní predikci je nutné zadat všechny vstupy.
+- Rozdělení dat na trénovací a testovací množinu bez samostatné validační množiny.
+- Omezený výběr hodnoticích metrik a regularizačních technik.
+- Export pouze do nativního formátu `.lml`; pro použití je potřeba kompatibilní prostředí LML.
+- Aplikace vyžaduje Python a příslušné knihovny.
 
 ## Cvičná datová sada
 
@@ -223,7 +278,7 @@ Datová sada je určena především pro první experimenty se strojovým učen�
 | Změna velikosti testovací množiny | Jak množství trénovacích dat ovlivňuje výsledky? |
 | Změna náhodného seedu | Proč mohou stejně nakonfigurované modely dosahovat různých výsledků? |
 
-Pro smysluplné porovnávání experimentů je vhodné měnit vždy pouze jeden parametr a ostatní nastavení ponechat stejné.
+Pro smysluplné porovnávání experimentů je vhodné měnit vždy pouze jeden parametr a ostatní nastavení včetně seedu rozdělení dat ponechat stejné. Opakované vybírání konfigurace podle testovacích výsledků může vést k optimistickému odhadu kvality modelu; pro nezávislé závěrečné hodnocení je vhodné použít další, dosud nepoužitá data.
 
 ### Zdroj dat cvičné datové sady
 
@@ -249,20 +304,20 @@ Pro školní prostředí je doporučen Python 3.13. Novější verze Pythonu moh
 
 Pro používání aplikace není nutné mít nainstalovaný Git ani vlastnit účet na GitHubu.
 
-1. [Stáhněte aktuální verzi projektu ve formátu ZIP](https://github.com/MaStr16/Learning-machine-learning/archive/refs/heads/main.zip).
+1. Stáhněte ZIP archiv z [GitHub Releases](https://github.com/MaStr16/Learning-machine-learning/releases), pokud je požadované vydání publikováno, nebo [aktuální vývojovou verzi z větve main](https://github.com/MaStr16/Learning-machine-learning/archive/refs/heads/main.zip).
 2. Rozbalte stažený archiv.
 3. Spusťte PyCharm.
 4. Pomocí tlačítka **Open** otevřete rozbalenou složku projektu.
 5. Nastavte Python interpreter a vytvořte virtuální prostředí (`.venv`).
 6. V terminálu PyCharmu spusťte:
 
-```bash
-python -m pip install -r requirements.txt
-```
+   ```bash
+   python -m pip install -r requirements.txt
+   ```
 
 7. Spusťte soubor `main.py`.
 
-Takto stažený projekt není propojen s GitHubem. Pro získání novější verze aplikace je nutné stáhnout nový ZIP archiv.
+Takto stažený projekt není propojen s GitHubem. Pro získání novější verze aplikace je nutné stáhnout nový ZIP archiv. Pro společnou výuku je vhodné, aby všichni studenti používali stejné vydání.
 
 ### Varianta B – instalace pomocí Gitu
 
@@ -345,6 +400,13 @@ Learning-machine-learning/
 ├── .github/
 │   └── workflows/
 │
+├── docs/
+│   └── images/
+│       └── ...
+│
+├── datasets/
+│   └── GDPDILEX_class.xlsx
+│
 ├── lml/
 │   ├── __init__.py
 │   │
@@ -354,7 +416,8 @@ Learning-machine-learning/
 │   │
 │   ├── network/
 │   │   ├── __init__.py
-│   │   └── trainer.py
+│   │   ├── trainer.py
+│   │   └── predictor.py
 │   │
 │   ├── gui/
 │   │   ├── __init__.py
@@ -380,6 +443,7 @@ Learning-machine-learning/
 │   ├── test_network_preview.py
 │   └── test_integration.py
 │
+├── .gitignore
 ├── main.py
 ├── requirements.txt
 └── README.md
@@ -390,10 +454,11 @@ Learning-machine-learning/
 | Balíček | Odpovědnost |
 |---|---|
 | `lml.data` | Načítání, čištění a validace dat |
-| `lml.network` | Architektura neuronových sítí, trénování a vyhodnocování |
+| `lml.network` | Architektura neuronových sítí, trénování, vyhodnocování a predikce |
 | `lml.gui` | Grafické uživatelské rozhraní |
 | `lml.visualization` | Vizualizace architektury neuronových sítí |
 | `lml.storage` | Ukládání, import a export modelů |
+| `datasets` | Připravené výukové datové sady |
 | `tests` | Automatizované testování |
 | `main.py` | Vstupní bod aplikace |
 
@@ -459,7 +524,7 @@ Cílem je umožnit využívání modelů i mimo samotnou aplikaci LML a přiblí
 - [ ] Import kompatibilních modelů ve formátu ONNX.
 - [ ] Export a import kompatibilních modelů ve formátech PyTorch.
 - [ ] Export architektury, vah a biasů ve formátu JSON.
-- [ ] Export parametrů předzpracování dat.
+- [ ] Export parametrů předzpracování dat do samostatného přenositelného formátu.
 - [ ] Export modelů jako samostatných predikčních aplikací.
 - [ ] Generování Python kódu pro použití natrénovaného modelu.
 - [ ] Zvýšení bezpečnosti serializace modelů.
@@ -594,16 +659,28 @@ Jedním z hlavních směrů dalšího vývoje je rozšiřování aplikace o inte
 - [x] Integrace GitHub Actions.
 - [ ] Oddělení architektury modelu od trénovací logiky.
 - [ ] Samostatný modul pro předzpracování dat.
-- [ ] Samostatné moduly pro predikci a vyhodnocování.
+- [x] Samostatný modul pro predikci.
+- [ ] Samostatný modul pro vyhodnocování modelů.
 - [ ] Sjednocení předzpracování dat pro trénování a vizualizaci.
-- [ ] Zavedení typovaných datových tříd.
+- [ ] Rozšíření typových anotací a datových tříd pro konfiguraci a výsledky.
 - [ ] Oddělení trénování od ukládání modelů.
 - [ ] Znovupoužitelné komponenty grafického rozhraní.
 - [ ] Centralizované řízení aplikace.
 - [ ] Rozšíření pokrytí automatizovanými testy.
 - [ ] Dokumentace pro vývojáře.
 
-### 8. Další zvažované oblasti
+### 8. Zpracování dat a neúplných vstupů
+
+- [x] Standardizace numerických vstupů.
+- [x] One-Hot Encoding kategoriálních vstupů.
+- [x] Doplňování chybějících vstupních hodnot při trénování (SimpleImputer).
+- [ ] Predikce s neúplnými vstupy pomocí již naučeného předzpracování.
+- [ ] Volitelné metody doplňování chybějících hodnot (KNNImputer, IterativeImputer).
+- [ ] Indikátory chybějících hodnot (Missing Indicators).
+- [ ] Trénování s náhodně vynechávanými vstupy (Feature Dropout).
+- [ ] Porovnávání metod reprezentace kategoriálních dat včetně učených embeddingů.
+
+### 9. Další zvažované oblasti
 
 V dlouhodobém horizontu může být projekt rozšířen také o další oblasti strojového učení a umělé inteligence.
 
@@ -636,8 +713,10 @@ Tyto oblasti představují možné dlouhodobé směry rozvoje, nikoliv závazný
 | pytest | Automatizované testování |
 | GitHub Actions | Kontinuální integrace |
 
-## Stav projektu
+## Verze a stav projektu
 
-Projekt je v aktivním vývoji a je postupně rozšiřován na základě zkušeností s praktickou výukou strojového učení.
+Verze **1.0.0** představuje první ucelenou generaci LML zaměřenou na plně propojené neuronové sítě. Projekt je nadále v aktivním vývoji a je postupně rozšiřován na základě zkušeností s praktickou výukou strojového učení.
+
+Přehled publikovaných vydání je dostupný v sekci [Releases](https://github.com/MaStr16/Learning-machine-learning/releases).
 
 Dlouhodobou vizí je vytvořit jednotné interaktivní výukové prostředí, ve kterém bude možné postupně objevovat principy umělé inteligence – od jednoduchého neuronu přes plně propojené a konvoluční neuronové sítě až po embeddingy a základní mechanismy jazykových modelů.
