@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as f
-from sklearn.model_selection import train_test_split
+from lml.network.calibration import split_indices, calibrate
 from sklearn.preprocessing import StandardScaler, LabelEncoder
 import joblib
 
@@ -152,7 +152,8 @@ def calculate_loss(predictions, targets, krit, loss_function, num_classes):
 def train(project, hidden_layers=HIDDEN_LAYERS, activation_function=ACTIVATION_FUNCTION,
           epochs=EPOCHS, learning_rate=LEARNING_RATE, optimizer=OPTIMIZER,
           loss_function=LOSS_FUNCTION, test_size=TEST_SIZE, random_seed_1=RANDOM_SEED_1,
-          random_seed_2=RANDOM_SEED_2, progress_callback=None, show_plot=False):
+          random_seed_2=RANDOM_SEED_2, progress_callback=None, show_plot=False,
+          calibration_size=0.0):
     from lml.data.dataset import clean
     from sklearn.compose import ColumnTransformer
     from sklearn.pipeline import make_pipeline
@@ -174,7 +175,9 @@ def train(project, hidden_layers=HIDDEN_LAYERS, activation_function=ACTIVATION_F
                 or (counts != np.floor(counts)).any()):
             raise ValueError('PoissonNLLLoss vyžaduje nezáporné celočíselné výstupy.')
     X = df[project.inputs]
-    a,b = train_test_split(np.arange(len(df)), test_size=test_size, random_state=random_seed_2)
+    # U klasifikace se používá původní rozdělení, i pokud je předán kalibrační podíl.
+    a, calibration_indices, b = split_indices(len(df), test_size, random_seed_2,
+                            calibration_size if project.task == 'regression' else 0.0)
     numeric = X.select_dtypes(include='number').columns.tolist()
     categorical = [c for c in X if c not in numeric]
     prep = ColumnTransformer([
@@ -230,11 +233,21 @@ def train(project, hidden_layers=HIDDEN_LAYERS, activation_function=ACTIVATION_F
                 raise ValueError('Neplatná testovací predikce.')
             actual=y[b].numpy(); predicted=pred.numpy(); correct=[None]*len(b)
             metric=f'MAE: {np.abs(actual-predicted).mean():.5g}'
+    calibration = None
+    if len(calibration_indices):
+        # Kalibrace nastává až po trénování; scaler ani váhy se už neučí.
+        with torch.no_grad():
+            xc = torch.tensor(prep.transform(X.iloc[calibration_indices]), dtype=torch.float32)
+            calibrated_predictions = regression_predictions(model(xc), loss_function).numpy()
+        calibration = calibrate(y[calibration_indices].numpy(), calibrated_predictions, actual, predicted)
     rows=[dict(inputs=X.iloc[j].tolist(), actual=actual[i].tolist(), predicted=predicted[i].tolist(), correct=correct[i]) for i,j in enumerate(b)]
     bundle=dict(model=model, prep=prep, encoders=encoders, sizes=sizes, project=project, numeric=numeric, loss_function=loss_function)
+    if calibration is not None:
+        bundle['calibration'] = calibration
     torch.save(dict(model_state_dict=model.state_dict(),num_inputs=xt.shape[1],num_classes=sum(sizes),hidden_layers=hidden_layers,activation_function=activation_function,loss_function=loss_function),
                'class.pt')
-    joblib.dump(dict(prep=prep,encoders=encoders,sizes=sizes,inputs=project.inputs,outputs=project.outputs,task=project.task,title=project.title,heading=project.heading,button=project.button,labels=project.labels,numeric=numeric,loss_function=loss_function),
+    joblib.dump(dict(prep=prep,encoders=encoders,sizes=sizes,inputs=project.inputs,outputs=project.outputs,task=project.task,title=project.title,heading=project.heading,button=project.button,labels=project.labels,numeric=numeric,loss_function=loss_function,
+                     **({'calibration': calibration} if calibration is not None else {})),
                 'project_metadata.pkl')
     return dict(losses=losses,test_loss=test_loss,metric=metric,test_predictions=rows,bundle=bundle)
 

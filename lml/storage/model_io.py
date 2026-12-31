@@ -8,6 +8,7 @@ import pandas as pd
 import torch
 from lml.network.trainer import Model, activation_functions
 from lml.data.dataset import Project
+from lml.network.calibration import validate_calibration
 
 
 def export_model(bundle, path):
@@ -27,6 +28,9 @@ def export_model(bundle, path):
                    state={k: v.detach().cpu() for k,v in model.state_dict().items()})
     if poisson:
         payload['loss_function'] = 'PoissonNLLLoss'
+    # Volitelná metadata jsou kompatibilní se staršími predikcemi (verze 1/2).
+    if p.task == 'regression' and 'calibration' in bundle:
+        payload['calibration'] = validate_calibration(bundle['calibration'], len(p.outputs))
     # Atomický zápis: neúspěšný export nepřepíše existující soubor.
     path = Path(path)
     fd, temp = tempfile.mkstemp(dir=path.parent)
@@ -64,6 +68,10 @@ def import_model(path):
                   **{k:d[k] for k in ('prep','encoders','sizes','numeric')})
     if d['version'] == 2:
         bundle['loss_function'] = d['loss_function']
+    if 'calibration' in d:
+        if p.task != 'regression':
+            raise ValueError('Kalibrace je podporována pouze u regrese.')
+        bundle['calibration'] = validate_calibration(d['calibration'], len(p.outputs))
     return bundle
 
 

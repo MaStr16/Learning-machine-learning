@@ -3,6 +3,9 @@ from tkinter import ttk, messagebox, filedialog
 from lml.storage.model_io import export_model
 from lml.gui.model_dialog import choose_model
 from lml.network.predictor import Predictor
+from lml.visualization.interval_plot import draw_intervals
+from matplotlib.figure import Figure
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
 # GUI Predikční aplikace
 class PredictionGUI:
@@ -71,6 +74,38 @@ class PredictionGUI:
         if p.task=='classification':
             self.tree.pack(fill='x',pady=10)
 
+        # Grafik intervalů patří pouze k regresi a ke kalibrovaným modelům.
+        self.calibration = bundle.get('calibration') if p.task == 'regression' else None
+        self.interval_results = None
+        if p.task == 'regression':
+            self.interval_frame = ttk.LabelFrame(f, text='Nejistota predikce', padding=8)
+            self.interval_frame.pack(fill='x', pady=(10, 0))
+            if self.calibration is None:
+                ttk.Label(self.interval_frame, text='Model nemá kalibrační data.',
+                          wraplength=500).pack(anchor='w')
+            else:
+                n = self.calibration['count']
+                ttk.Label(self.interval_frame,
+                          text=f'Kalibrační řádky: {n} | Testovací řádky: {self.calibration["test_count"]}',
+                          wraplength=500).pack(anchor='w')
+                ttk.Label(self.interval_frame, text='Intervaly pro jednotlivé výstupy; '
+                          'nikoli jistota pro konkrétní vstup.', wraplength=500).pack(anchor='w')
+                if n < 19:
+                    ttk.Label(self.interval_frame, text='Málo kalibračních dat: některé hladiny '
+                              'nelze vypočítat.', foreground='#9a6700', wraplength=500).pack(anchor='w')
+                self.interval_output = ttk.Combobox(self.interval_frame, state='readonly',
+                    values=[f'{i+1}. {p.labels.get(c,c)}' for i,c in enumerate(p.outputs)])
+                self.interval_output.current(0)
+                if len(p.outputs) > 1:
+                    self.interval_output.pack(fill='x', pady=4)
+                self.interval_output.bind('<<ComboboxSelected>>', self.show_intervals)
+                self.interval_text = ttk.Label(self.interval_frame, text='Nejprve vypočítej predikci.',
+                                               wraplength=500, justify='left')
+                self.interval_text.pack(anchor='w', pady=4)
+                self.interval_figure = Figure(figsize=(5.4, 2.6), dpi=100, layout='constrained')
+                self.interval_ax = self.interval_figure.add_subplot(111)
+                self.interval_canvas = FigureCanvasTkAgg(self.interval_figure, master=self.interval_frame)
+
         ttk.Button(f,text='Exportovat model',command=self.export).pack(fill='x',pady=(12,3))
         ttk.Button(f,text='Importovat model',command=lambda: choose_model(root,self.replace_model)).pack(fill='x')
         self.frame_widgets = [canvas, scroll]
@@ -103,7 +138,30 @@ class PredictionGUI:
         self.result.config(text='\n'.join(f'{self.project.labels.get(c,c)}: {v:.6g}'
                                           if self.project.task=='regression'
                                           else f'{self.project.labels.get(c,c)}: {v} ({max(p for _,p in probs):.2%})' for c,(v,probs) in zip(self.project.outputs,results)))
+        if self.calibration is not None:
+            self.interval_results = results
+            self.show_intervals()
         self.tree.delete(*self.tree.get_children())
         for c,(_,probs) in zip(self.project.outputs,results):
             for label,prob in probs:
                 self.tree.insert('','end',values=(self.project.labels.get(c,c),label,f'{prob*100:.2f}'))
+
+
+    def show_intervals(self, event=None):
+        if self.interval_results is None:
+            return
+        i = self.interval_output.current()
+        if i < 0:
+            return
+        prediction = self.interval_results[i][0]
+        rows = draw_intervals(self.interval_ax, self.calibration, i, prediction)
+        lines = []
+        for level, low, high, coverage in rows:
+            if low is None:
+                lines.append(f'{level} %: nedostatek kalibračních dat')
+            else:
+                lines.append(f'{level} %: {low:.6g} až {high:.6g} '
+                             f'| Pokrytí na testu: {coverage:.1%}')
+        self.interval_text.configure(text='\n'.join(lines))
+        self.interval_canvas.get_tk_widget().pack(fill='x', expand=True)
+        self.interval_canvas.draw_idle()

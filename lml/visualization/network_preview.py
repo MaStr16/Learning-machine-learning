@@ -1,17 +1,18 @@
 """Náhled architektury bez vytváření modelu a bez trénování."""
 from dataclasses import replace
 from lml.data.dataset import clean
-from sklearn.model_selection import train_test_split
+from lml.network.calibration import split_indices
 from matplotlib.collections import LineCollection
 import numpy as np
 
 
-def architecture(project, hidden, task=None, test_size=.2, seed=69):
+def architecture(project, hidden, task=None, test_size=.2, seed=69, calibration_size=0.0):
     """Rozměry podle stejného rozdělení a pravidel jako v train()."""
     if any(not isinstance(n, int) or not 1 <= n <= 1024 for n in hidden):
         raise ValueError('Každá vrstva musí mít 1 až 1024 neuronů.')
     df = clean(replace(project, task=task))
-    a, _ = train_test_split(np.arange(len(df)), test_size=test_size, random_state=seed)
+    a, _, _ = split_indices(len(df), test_size, seed,
+                             calibration_size if task == 'regression' else 0.0)
     X = df[project.inputs]
     numeric = X.select_dtypes(include='number').columns.tolist()
     label = lambda c: project.labels.get(c, c)

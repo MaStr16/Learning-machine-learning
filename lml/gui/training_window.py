@@ -8,6 +8,7 @@ from lml.data.dataset import clean
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from lml.network import trainer
+from lml.network.calibration import DEFAULT_CALIBRATION_SIZE
 from lml.gui.prediction_window import PredictionGUI
 from lml.gui.training_detail import TrainingDetail
 from lml.visualization.network_preview import architecture, draw_network
@@ -74,9 +75,24 @@ class TrainingGUI:
         scale = ttk.Scale(data,from_=1,to=99,variable=self.test,command=self.update_split)
         scale.pack(fill='x')
         self.widgets.append((scale,'normal'))
-        self.update_split()
-        seeds = ttk.Frame(data)
+        self.calibration_enabled = tk.BooleanVar(value=True)
+        self.calibration_percent = tk.StringVar(value=str(round(DEFAULT_CALIBRATION_SIZE * 100)))
+        self.calibration_frame = ttk.Frame(data)
+        self.calibration_check = ttk.Checkbutton(
+            self.calibration_frame, text='Počítat predikční intervaly',
+            variable=self.calibration_enabled)
+        self.calibration_check.pack(anchor='w')
+        calibration_row = ttk.Frame(self.calibration_frame)
+        calibration_row.pack(fill='x')
+        ttk.Label(calibration_row, text='Kalibrační data (%)').pack(side='left')
+        self.calibration_entry = ttk.Entry(calibration_row, textvariable=self.calibration_percent, width=6)
+        self.calibration_entry.pack(side='right')
+        self.seeds = seeds = ttk.Frame(data)
         seeds.pack(fill='x')
+        self.vars['task'].trace_add('write', self.update_calibration_controls)
+        self.calibration_enabled.trace_add('write', self.update_calibration_controls)
+        self.calibration_percent.trace_add('write', self.update_calibration_controls)
+        self.update_calibration_controls()
         self.field(seeds,0,'Seed vah a biasů','random_seed_1',trainer.RANDOM_SEED_1)
         self.field(seeds,1,'Seed rozdělení dat','random_seed_2',trainer.RANDOM_SEED_2)
         self.start = ttk.Button(left,text='Spustit trénování',command=self.start_training)
@@ -162,7 +178,8 @@ class TrainingGUI:
             layers = architecture(self.project, [int(v.get()) for v in self.layer_vars],
                                   self.get_task() or None,
                                   round(self.test.get()) / 100,
-                                  int(self.vars['random_seed_2'].get()))
+                                  int(self.vars['random_seed_2'].get()),
+                                  self.calibration_size())
             draw_network(self.ax, layers, self.get_task(),
                          self.vars['activation_function'].get())
         except (ValueError, KeyError) as exc:
@@ -172,9 +189,40 @@ class TrainingGUI:
                          wrap=True, transform=self.ax.transAxes)
         self.canvas.draw_idle()
 
+    def calibration_size(self):
+        if self.get_task() != 'regression' or not self.calibration_enabled.get():
+            return 0.0
+        try:
+            percent = float(self.calibration_percent.get().replace(',', '.'))
+        except ValueError as exc:
+            raise ValueError('Zadej platný kalibrační podíl v procentech.') from exc
+        if not math.isfinite(percent) or not 0 < percent < 100:
+            raise ValueError('Kalibrační podíl musí být mezi 0 a 100 %.')
+        return percent / 100
+
+    def update_calibration_controls(self, *args):
+        if self.get_task() == 'regression':
+            self.calibration_frame.pack(fill='x', before=self.seeds, pady=(3, 0))
+        else:
+            self.calibration_frame.pack_forget()
+        self.calibration_check.configure(state='disabled' if self.running else 'normal')
+        self.calibration_entry.configure(
+            state='disabled' if self.running or not self.calibration_enabled.get() else 'normal')
+        self.update_split()
+        self.schedule_preview()
+
     def update_split(self, *args):
         n = round(self.test.get())
-        self.split_label.config(text=f'Trénovací: {100 - n} %   |   Testovací: {n} %')
+        try:
+            cal = self.calibration_size() * 100
+            if n + cal >= 100:
+                raise ValueError
+            text = f'Trénovací: {100 - n - cal:g} % | Testovací: {n} %'
+            if cal:
+                text += f' | Kalibrační: {cal:g} %'
+        except ValueError:
+            text = 'Neplatné rozdělení dat – uprav podíly.'
+        self.split_label.config(text=text)
 
     def settings(self):
         v = {k: x.get() for k, x in self.vars.items()}
@@ -186,6 +234,9 @@ class TrainingGUI:
             v[k] = int(v[k])
         v['learning_rate'] = float(v['learning_rate'].replace(',', '.'))
         v['test_size'] = round(self.test.get()) / 100
+        v['calibration_size'] = self.calibration_size()
+        if v['test_size'] + v['calibration_size'] >= 1:
+            raise ValueError('Pro trénování musí zbýt část dat.')
         if not all(1 <= n <= 1024 for n in v['hidden_layers']):
             raise ValueError('Každá vrstva musí mít 1 až 1024 neuronů.')
         if not 1 <= v['epochs'] <= 100000:
@@ -204,6 +255,9 @@ class TrainingGUI:
             widget.configure(state='disabled' if running else 'normal')
         self.start.configure(state='disabled' if running else 'normal')
         self.back.configure(state='disabled' if running or self.on_back is None else 'normal')
+        self.calibration_check.configure(state='disabled' if running else 'normal')
+        self.calibration_entry.configure(
+            state='disabled' if running or not self.calibration_enabled.get() else 'normal')
 
     def start_training(self):
         try:
