@@ -8,7 +8,10 @@ from sklearn.model_selection import train_test_split
 from types import SimpleNamespace
 from unittest.mock import Mock, call
 
-from lml.gui.training_detail import (TrainingDetail, regression_errors, regression_tag, format_error,)
+from lml.gui.training_detail import (
+    TrainingDetail, regression_errors, regression_tag, format_error,
+    DEFAULT_REGRESSION_LOWER_TOLERANCE, DEFAULT_REGRESSION_TOLERANCE,
+)
 from lml.data.dataset import Project
 from lml.network.trainer import train, optimizers, CLASSIFICATION_LOSSES
 
@@ -300,9 +303,13 @@ def detail(regression=True):
     gui.test_table = Mock()
     gui.test_table.insert.side_effect = ['row1', 'row2', 'row3']
     gui.regression = regression
-    gui.tolerance = 1.0
+    gui.lower_tolerance = DEFAULT_REGRESSION_LOWER_TOLERANCE
+    gui.tolerance = DEFAULT_REGRESSION_TOLERANCE
     gui.regression_row_errors = {}
+    gui.lower_tolerance_value = Mock()
+    gui.lower_tolerance_value.get.return_value = str(gui.lower_tolerance)
     gui.tolerance_value = Mock()
+    gui.tolerance_value.get.return_value = str(gui.tolerance)
     gui.tolerance_message = Mock()
     return gui
 
@@ -332,26 +339,72 @@ def test_finish_regression_and_change_tolerance():
              tags=('regression_large',)),
     ]
 
+    gui.lower_tolerance_value.get.return_value = '1,0'
     gui.tolerance_value.get.return_value = '1,5'
     gui.apply_tolerance()
+    assert gui.lower_tolerance == 1.0
     assert gui.tolerance == 1.5
     assert gui.test_table.item.call_args_list == [
         call('row1', tags=('regression_exact',)),
-        call('row2', tags=('regression_acceptable',)),
+        call('row2', tags=('regression_exact',)),
         call('row3', tags=('regression_acceptable',)),
     ]
     assert gui.test_table.insert.call_count == 3
 
 
 @pytest.mark.parametrize('invalid', ['', '-1', 'nan', 'inf', 'abc'])
-def test_invalid_tolerance_keeps_colors(invalid):
+@pytest.mark.parametrize('field', ['lower_tolerance_value', 'tolerance_value'])
+def test_invalid_tolerance_keeps_colors(invalid, field):
     gui = detail()
     gui.regression_row_errors = {'row1': 0.5}
-    gui.tolerance_value.get.return_value = invalid
+    getattr(gui, field).get.return_value = invalid
     gui.apply_tolerance()
-    assert gui.tolerance == 1
+    assert gui.lower_tolerance == DEFAULT_REGRESSION_LOWER_TOLERANCE
+    assert gui.tolerance == DEFAULT_REGRESSION_TOLERANCE
     gui.test_table.item.assert_not_called()
-    assert 'nezápornou' in gui.tolerance_message.config.call_args.kwargs['text']
+    assert 'nezáporné' in gui.tolerance_message.config.call_args.kwargs['text']
+
+
+@pytest.mark.parametrize(
+    'error,lower,upper,expected',
+    [
+        (0, 0.1, 1, 'regression_exact'),
+        (0.05, 0.1, 1, 'regression_exact'),
+        (0.1, 0.1, 1, 'regression_exact'),
+        (0.10001, 0.1, 1, 'regression_acceptable'),
+        (1, 0.1, 1, 'regression_acceptable'),
+        (1.00001, 0.1, 1, 'regression_large'),
+        (0.5, 0.5, 0.5, 'regression_exact'),
+        (0.50001, 0.5, 0.5, 'regression_large'),
+    ],
+)
+def test_regression_tag_two_thresholds(error, lower, upper, expected):
+    assert regression_tag(error, upper, lower) == expected
+
+
+def test_reversed_tolerances_keep_colors():
+    gui = detail()
+    gui.regression_row_errors = {'row1': 0.5}
+    gui.lower_tolerance_value.get.return_value = '2'
+    gui.tolerance_value.get.return_value = '1'
+    gui.apply_tolerance()
+    assert gui.lower_tolerance == DEFAULT_REGRESSION_LOWER_TOLERANCE
+    assert gui.tolerance == DEFAULT_REGRESSION_TOLERANCE
+    gui.test_table.item.assert_not_called()
+    assert 'nesmí být vyšší' in gui.tolerance_message.config.call_args.kwargs['text']
+
+
+def test_equal_tolerances_are_valid():
+    gui = detail()
+    gui.regression_row_errors = {'row1': 0.5, 'row2': 0.6}
+    gui.lower_tolerance_value.get.return_value = '0,5'
+    gui.tolerance_value.get.return_value = '0,5'
+    gui.apply_tolerance()
+    assert gui.lower_tolerance == gui.tolerance == 0.5
+    assert gui.test_table.item.call_args_list == [
+        call('row1', tags=('regression_exact',)),
+        call('row2', tags=('regression_large',)),
+    ]
 
 
 def test_classification_unchanged():
