@@ -2,6 +2,7 @@ import pandas as pd
 import numpy as np
 import torch
 import math
+from lml.network.trainer import regression_predictions
 
 
 # Třída vytvářející predikční objekty a logiku
@@ -59,6 +60,9 @@ class Predictor:
 
         # Regrese
         if p.task == 'regression':
+            pred = regression_predictions(pred, b.get('loss_function'))
+            if not torch.isfinite(pred).all():
+                raise ValueError('Neplatná predikce.')
             return [(float(v), []) for v in pred]
 
         # Klasifikace

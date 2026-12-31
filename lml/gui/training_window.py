@@ -124,9 +124,11 @@ class TrainingGUI:
     def update_loss_choices(self, event=None):
         # Při změně úlohy nastavíme kompatibilní výchozí loss.
         task = self.get_task()
-        choices = list(trainer.loss_functions) if task == 'classification' else ['MSELoss', 'L1Loss']
+        choices = (trainer.CLASSIFICATION_LOSSES if task == 'classification'
+                   else trainer.REGRESSION_LOSSES if task == 'regression' else ())
         self.loss_box.configure(values=choices)
-        self.vars['loss_function'].set(trainer.LOSS_FUNCTION if task == 'classification' else 'MSELoss')
+        self.vars['loss_function'].set(trainer.LOSS_FUNCTION if task == 'classification'
+                                       else 'MSELoss' if task == 'regression' else '')
 
     def build_layers(self, defaults=None):
         old = [v.get() for v in self.layer_vars] if defaults is None else list(defaults)

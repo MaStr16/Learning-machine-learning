@@ -6,7 +6,7 @@ import torch
 from sklearn.model_selection import train_test_split
 
 from lml.data.dataset import Project
-from lml.network.trainer import train, optimizers, loss_functions
+from lml.network.trainer import train, optimizers, CLASSIFICATION_LOSSES
 
 
 # =============================================================================
@@ -90,7 +90,7 @@ def test_optimizers(optimizer):
     assert np.isfinite(result['losses']).all()
 
 
-@pytest.mark.parametrize('loss_function', list(loss_functions))
+@pytest.mark.parametrize('loss_function', CLASSIFICATION_LOSSES)
 def test_classification_losses(loss_function):
     # Klasifikace podporuje CE, NLL i MSE/L1 s one-hot cíli.
     result = run_training(make_project('classification', True), loss_function=loss_function)

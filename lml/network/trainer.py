@@ -49,8 +49,13 @@ loss_functions = {
     "CrossEntropyLoss": nn.CrossEntropyLoss,
     "NLLLoss": nn.NLLLoss,
     "MSELoss": nn.MSELoss,
-    "L1Loss": nn.L1Loss
+    "L1Loss": nn.L1Loss,
+    "PoissonNLLLoss": nn.PoissonNLLLoss
 }
+
+# Poissonova loss je určena pouze pro regresi počtů.
+CLASSIFICATION_LOSSES = ("CrossEntropyLoss", "NLLLoss", "MSELoss", "L1Loss")
+REGRESSION_LOSSES = ("MSELoss", "L1Loss", "PoissonNLLLoss")
 
 
 #------------------------------------------------------------------------------------
@@ -110,6 +115,13 @@ class Model(nn.Module):
 #------------------------------------------------------------------------------------
 # Loss calculation
 #------------------------------------------------------------------------------------
+def regression_predictions(predictions, loss_function):
+    """Převede logaritmus očekávaného počtu na původní jednotky."""
+    if loss_function == "PoissonNLLLoss":
+        return predictions.exp()
+    return predictions
+
+
 def calculate_loss(predictions, targets, krit, loss_function, num_classes):
 
     if loss_function == "CrossEntropyLoss":
@@ -149,7 +161,18 @@ def train(project, hidden_layers=HIDDEN_LAYERS, activation_function=ACTIVATION_F
     import numpy as np
     if project.task not in ('classification', 'regression'):
         raise ValueError('Vyber klasifikaci nebo regresi.')
+    if project.task == 'classification' and loss_function not in CLASSIFICATION_LOSSES:
+        raise ValueError('Pro klasifikaci vyber kompatibilní ztrátovou funkci.')
+    if project.task == 'regression' and loss_function not in REGRESSION_LOSSES:
+        raise ValueError('Pro regresi vyber MSELoss, L1Loss nebo PoissonNLLLoss.')
     df = clean(project)
+    if loss_function == 'PoissonNLLLoss':
+        # Kontrolujeme všechny použitelné cíle, včetně testovací množiny.
+        # Počty nesmějí být záporné ani desetinné; nula je platný cíl.
+        counts = df[project.outputs].to_numpy(dtype=float)
+        if (not np.isfinite(counts).all() or (counts < 0).any()
+                or (counts != np.floor(counts)).any()):
+            raise ValueError('PoissonNLLLoss vyžaduje nezáporné celočíselné výstupy.')
     X = df[project.inputs]
     a,b = train_test_split(np.arange(len(df)), test_size=test_size, random_state=random_seed_2)
     numeric = X.select_dtypes(include='number').columns.tolist()
@@ -174,10 +197,12 @@ def train(project, hidden_layers=HIDDEN_LAYERS, activation_function=ACTIVATION_F
     else:
         y = torch.tensor(df[project.outputs].to_numpy(dtype=float), dtype=torch.float32)
         sizes = [1]*len(project.outputs)
-        if loss_function not in ('MSELoss','L1Loss'): raise ValueError('Pro regresi vyber MSELoss nebo L1Loss.')
     torch.manual_seed(random_seed_1)
     model = Model(xt.shape[1], sum(sizes), hidden_layers, activation_function)
-    criterion = loss_functions[loss_function]()
+    # Lineární výstup sítě u Poissonovy regrese představuje log(lambda).
+    criterion = (nn.PoissonNLLLoss(log_input=True)
+                 if loss_function == 'PoissonNLLLoss'
+                 else loss_functions[loss_function]())
     opt = optimizers[optimizer](model.parameters(), lr=learning_rate)
     def loss(pred, target):
         if not classification: return criterion(pred,target)
@@ -199,13 +224,17 @@ def train(project, hidden_layers=HIDDEN_LAYERS, activation_function=ACTIVATION_F
             predicted=np.column_stack([e.inverse_transform(indices[:,i].numpy()) for i,e in enumerate(encoders)])
             metric=f'Accuracy: {correct.mean():.2%}'
         else:
+            # MAE a detail trénování potřebují očekávané počty, ne log(lambda).
+            pred = regression_predictions(pred, loss_function)
+            if not torch.isfinite(pred).all():
+                raise ValueError('Neplatná testovací predikce.')
             actual=y[b].numpy(); predicted=pred.numpy(); correct=[None]*len(b)
             metric=f'MAE: {np.abs(actual-predicted).mean():.5g}'
     rows=[dict(inputs=X.iloc[j].tolist(), actual=actual[i].tolist(), predicted=predicted[i].tolist(), correct=correct[i]) for i,j in enumerate(b)]
-    bundle=dict(model=model, prep=prep, encoders=encoders, sizes=sizes, project=project, numeric=numeric)
-    torch.save(dict(model_state_dict=model.state_dict(),num_inputs=xt.shape[1],num_classes=sum(sizes),hidden_layers=hidden_layers,activation_function=activation_function),
+    bundle=dict(model=model, prep=prep, encoders=encoders, sizes=sizes, project=project, numeric=numeric, loss_function=loss_function)
+    torch.save(dict(model_state_dict=model.state_dict(),num_inputs=xt.shape[1],num_classes=sum(sizes),hidden_layers=hidden_layers,activation_function=activation_function,loss_function=loss_function),
                'class.pt')
-    joblib.dump(dict(prep=prep,encoders=encoders,sizes=sizes,inputs=project.inputs,outputs=project.outputs,task=project.task,title=project.title,heading=project.heading,button=project.button,labels=project.labels,numeric=numeric),
+    joblib.dump(dict(prep=prep,encoders=encoders,sizes=sizes,inputs=project.inputs,outputs=project.outputs,task=project.task,title=project.title,heading=project.heading,button=project.button,labels=project.labels,numeric=numeric,loss_function=loss_function),
                 'project_metadata.pkl')
     return dict(losses=losses,test_loss=test_loss,metric=metric,test_predictions=rows,bundle=bundle)
 
