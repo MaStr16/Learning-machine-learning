@@ -393,10 +393,10 @@ Cvičná datová sada byla připravena pro vzdělávací účely na základě da
 
 V adresáři `datasets` jsou také soubory:
 
-| Soubor | Obsah |
-|---|---|
-| [elo_matches.csv](datasets/elo_matches.csv) | Zápasy anglických týmů s předzápasovými hodnotami útočného a obranného Elo, výhodou domácího prostředí a skutečnými góly obou týmů |
-| [elo_ranking.xlsx](datasets/elo_ranking.xlsx) | Žebříček týmů podle Elo |
+| Soubor                                                                          | Obsah |
+|---------------------------------------------------------------------------------|---|
+| [elo_matches.csv](datasets/elo_matches.csv)                                     | Zápasy anglických týmů s předzápasovými hodnotami útočného a obranného Elo, výhodou domácího prostředí a skutečnými góly obou týmů |
+| [elo_ranking_not_for_training.xlsx](datasets/elo_ranking_not_for_training.xlsx) | Žebříček týmů podle Elo |
 
 Pro vícevýstupovou regresi lze zvolit vstupy `HomeAttackElo`, `HomeDefenceElo`, `HomeAdvantage`, `AwayAttackElo`, `AwayDefenceElo` a výstupy `HomeGoals`, `AwayGoals`. Názvy týmů lze použít jako další kategoriální vstupy nebo je vynechat. **PoissonNLLLoss** je pro počet gólů vhodnou alternativou MSELoss a L1Loss. Výsledkem jsou očekávané počty gólů, nikoli automaticky pravděpodobnost výhry nebo přesného skóre.
 
@@ -576,7 +576,7 @@ Learning-machine-learning/
 │   ├── iris.csv
 │   ├── real_estate.xlsx
 │   ├── elo_matches.csv
-│   └── elo_ranking.xlsx
+│   └── elo_ranking_not_for_training.xlsx
 │
 ├── lml/
 │   ├── __init__.py
