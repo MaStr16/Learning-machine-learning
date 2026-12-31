@@ -337,13 +337,13 @@ Do budoucna je plánována podpora dalších formátů umožňujících využív
 
 V adresáři `datasets/` jsou připravené datové sady pro různé typy výukových experimentů:
 
-| Datová sada | Soubor | Doporučená úloha |
-|---|---|---|
-| Gapminder | `GDPDILEX_class.xlsx` | Klasifikace nebo regrese očekávané délky života |
-| Iris | `iris.csv` | Vícetřídní klasifikace druhů kosatce |
-| Real Estate Valuation | `real_estate.xlsx` | Regrese ceny nemovitosti a predikční intervaly |
-| Fotbalové zápasy | `elo_matches.csv` | Vícevýstupová regrese počtu gólů |
-| Fotbalové Elo | `elo_ranking.xlsx` | Přehled hodnocení týmů pro zadávání predikcí |
+| Datová sada | Soubor                              | Doporučená úloha |
+|---|-------------------------------------|---|
+| Gapminder | `GDPDILEX_class.xlsx`               | Klasifikace nebo regrese očekávané délky života |
+| Iris | `iris.csv`                          | Vícetřídní klasifikace druhů kosatce |
+| Real Estate Valuation | `real_estate.xlsx`                  | Regrese ceny nemovitosti a predikční intervaly |
+| Fotbalové zápasy | `elo_matches.csv`                   | Vícevýstupová regrese počtu gólů |
+| Fotbalové Elo | `elo_ranking_not_for_training.xlsx` | Přehled hodnocení týmů pro zadávání predikcí |
 
 ### Gapminder
 
