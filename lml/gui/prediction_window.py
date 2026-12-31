@@ -74,22 +74,17 @@ class PredictionGUI:
         if p.task=='classification':
             self.tree.pack(fill='x',pady=10)
 
-        # Grafik intervalů patří pouze k regresi a ke kalibrovaným modelům.
+        # Graf intervalů patří pouze k regresi a ke kalibrovaným modelům.
         self.calibration = bundle.get('calibration') if p.task == 'regression' else None
         self.interval_results = None
         if p.task == 'regression':
-            self.interval_frame = ttk.LabelFrame(f, text='Nejistota predikce', padding=8)
+            self.interval_frame = ttk.LabelFrame(f, text='Predikční intervaly', padding=8)
             self.interval_frame.pack(fill='x', pady=(10, 0))
             if self.calibration is None:
                 ttk.Label(self.interval_frame, text='Model nemá kalibrační data.',
                           wraplength=500).pack(anchor='w')
             else:
                 n = self.calibration['count']
-                ttk.Label(self.interval_frame,
-                          text=f'Kalibrační řádky: {n} | Testovací řádky: {self.calibration["test_count"]}',
-                          wraplength=500).pack(anchor='w')
-                ttk.Label(self.interval_frame, text='Intervaly pro jednotlivé výstupy; '
-                          'nikoli jistota pro konkrétní vstup.', wraplength=500).pack(anchor='w')
                 if n < 19:
                     ttk.Label(self.interval_frame, text='Málo kalibračních dat: některé hladiny '
                               'nelze vypočítat.', foreground='#9a6700', wraplength=500).pack(anchor='w')
@@ -156,12 +151,11 @@ class PredictionGUI:
         prediction = self.interval_results[i][0]
         rows = draw_intervals(self.interval_ax, self.calibration, i, prediction)
         lines = []
-        for level, low, high, coverage in rows:
+        for level, low, high, _ in rows:
             if low is None:
                 lines.append(f'{level} %: nedostatek kalibračních dat')
             else:
-                lines.append(f'{level} %: {low:.6g} až {high:.6g} '
-                             f'| Pokrytí na testu: {coverage:.1%}')
+                lines.append(f'{level} %: {low:.6g} až {high:.6g}')
         self.interval_text.configure(text='\n'.join(lines))
         self.interval_canvas.get_tk_widget().pack(fill='x', expand=True)
         self.interval_canvas.draw_idle()

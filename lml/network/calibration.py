@@ -3,7 +3,8 @@ import math
 import numpy as np
 from sklearn.model_selection import train_test_split
 
-LEVELS = (50, 80, 95)
+LEVELS = (25, 50, 80, 95)
+LEGACY_LEVELS = (50, 80, 95)
 DEFAULT_CALIBRATION_SIZE = 0.1
 
 
@@ -54,7 +55,16 @@ def calibrate(actual, predicted, test_actual, test_predicted):
         row = [conformal_radius(errors[:, col], level) for level in LEVELS]
         radii.append(row)
         coverage.append([None if r is None else float((test_errors[:, col] <= r).mean()) for r in row])
-    return dict(count=len(errors), test_count=len(test_errors), radii=radii, coverage=coverage)
+    return dict(count=len(errors), test_count=len(test_errors),
+                levels=list(LEVELS), radii=radii, coverage=coverage)
+
+
+def calibration_levels(calibration):
+    """Hladiny starších .lml souborů jsou implicitně 50, 80 a 95 %."""
+    levels = tuple(calibration.get('levels', LEGACY_LEVELS))
+    if levels not in (LEVELS, LEGACY_LEVELS):
+        raise ValueError('Neplatné hladiny kalibrace.')
+    return levels
 
 
 def intervals(calibration, output, prediction):
@@ -62,7 +72,7 @@ def intervals(calibration, output, prediction):
     return [
         (level, None if r is None else prediction - r,
          None if r is None else prediction + r, coverage)
-        for level, r, coverage in zip(LEVELS, calibration['radii'][output],
+        for level, r, coverage in zip(calibration_levels(calibration), calibration['radii'][output],
                                       calibration['coverage'][output], strict=True)
     ]
 
@@ -75,13 +85,14 @@ def validate_calibration(data, outputs):
         n, test_n = data['count'], data['test_count']
         if type(n) is not int or type(test_n) is not int or min(n, test_n) < 1:
             raise ValueError
+        levels = calibration_levels(data)
         if len(data['radii']) != outputs or len(data['coverage']) != outputs:
             raise ValueError
         for row, coverage in zip(data['radii'], data['coverage']):
-            if len(row) != len(LEVELS) or len(coverage) != len(LEVELS):
+            if len(row) != len(levels) or len(coverage) != len(levels):
                 raise ValueError
             last = 0
-            for level, r, c in zip(LEVELS, row, coverage):
+            for level, r, c in zip(levels, row, coverage):
                 if ((n + 1) * level + 99) // 100 > n:
                     if r is not None or c is not None:
                         raise ValueError

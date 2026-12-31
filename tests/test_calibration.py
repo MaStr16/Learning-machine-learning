@@ -68,7 +68,7 @@ def test_too_few_training():
 
 
 @pytest.mark.parametrize('n,level,expected', [(19,95,19),(18,95,None),(4,80,4),(3,80,None),
-                                               (1,50,1),(10,50,6),(10,80,9)])
+                                               (1,50,1),(10,50,6),(10,80,9),(1,25,1),(10,25,3)])
 def test_radius_rank(n, level, expected):
     assert conformal_radius(np.arange(n, 0, -1), level) == expected
 
@@ -78,9 +78,11 @@ def test_distinct_outputs_and_coverage():
     predictions = np.column_stack((np.arange(1,21), np.arange(1,21)*2))
     test = np.array([[0, 0], [100, 100]])
     result = calibrate(actual, predictions, test, np.zeros_like(test))
-    assert result['radii'] == [[11,17,20],[22,34,40]]
-    assert result['coverage'] == [[.5,.5,.5],[.5,.5,.5]]
-    assert intervals(result, 0, 10)[0] == (50, -1, 21, .5)
+    assert result['levels'] == [25, 50, 80, 95]
+    assert result['radii'] == [[6,11,17,20],[12,22,34,40]]
+    assert result['coverage'] == [[.5,.5,.5,.5],[.5,.5,.5,.5]]
+    assert intervals(result, 0, 10)[0] == (25, 4, 16, .5)
+    assert intervals(result, 0, 10)[1] == (50, -1, 21, .5)
     assert validate_calibration(result, 2) is result
 
 
@@ -147,13 +149,14 @@ def test_render_and_replot():
     ax = fig.add_subplot()
     first = draw_intervals(ax, data, 0, 12)
     canvas.draw()
-    assert first[2][1] is None
+    assert first[3][1] is None
+    assert [row[0] for row in first] == [25, 50, 80, 95]
     assert 'nedostupný' in ax.get_yticklabels()[-1].get_text()
-    assert len(ax.lines) == 5
+    assert len(ax.lines) == 7
     second = draw_intervals(ax, data, 1, 24)
     canvas.draw()
     assert second[0][1:3] == (23,25)
-    assert len(ax.lines) == 5
+    assert len(ax.lines) == 7
 
 
 def test_corrupt_calibration():
@@ -177,3 +180,30 @@ def test_gui_calibration_switch():
     gui.calibration_enabled.get.return_value = True
     gui.calibration_percent.get.return_value = 'invalid'
     assert gui.calibration_size() == 0
+
+
+
+def test_legacy_calibrated_model_roundtrip(tmp_path):
+    b = train(project(), epochs=1, loss_function='MSELoss', calibration_size=.2)['bundle']
+    info = b['calibration']
+    # Původní verze ukládala jen tři hladiny bez klíče levels.
+    info.pop('levels')
+    info['radii'] = [row[1:] for row in info['radii']]
+    info['coverage'] = [row[1:] for row in info['coverage']]
+    path = tmp_path / 'legacy.lml'
+    export_model(b, path)
+    restored = import_model(path)
+    assert restored['calibration'] == info
+    fig = Figure()
+    ax = fig.add_subplot()
+    rows = draw_intervals(ax, restored['calibration'], 0, 12)
+    FigureCanvasAgg(fig).draw()
+    assert [row[0] for row in rows] == [50, 80, 95]
+    assert len(ax.lines) == 7
+
+
+def test_invalid_level_metadata():
+    data = {'levels': [25, 95], 'count': 20, 'test_count': 5,
+            'radii': [[1, 2]], 'coverage': [[.2, 1]]}
+    with pytest.raises(ValueError, match='kalibrační metadata'):
+        validate_calibration(data, 1)
