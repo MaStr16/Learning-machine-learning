@@ -3,8 +3,12 @@ import numpy as np
 import pandas as pd
 import pytest
 import torch
-from sklearn.model_selection import train_test_split
 
+from sklearn.model_selection import train_test_split
+from types import SimpleNamespace
+from unittest.mock import Mock, call
+
+from lml.gui.training_detail import (TrainingDetail, regression_errors, regression_tag, format_error,)
 from lml.data.dataset import Project
 from lml.network.trainer import train, optimizers, CLASSIFICATION_LOSSES
 
@@ -252,3 +256,132 @@ def test_saved_model(tmp_path):
     assert metadata['sizes'] == bundle['sizes']
     np.testing.assert_allclose(metadata['prep'].transform(project.data[project.inputs]),
                                bundle['prep'].transform(project.data[project.inputs]))
+
+
+@pytest.mark.parametrize(
+    'actual,predicted,errors,maximum',
+    [
+        ([2], [2], [0], 0),
+        ([2], [1.5], [-0.5], 0.5),
+        ([1, 3], [2.5, 2.5], [1.5, -0.5], 1.5),
+        ([0, 0], [1, -1], [1, -1], 1),
+    ],
+)
+def test_regression_errors(actual, predicted, errors, maximum):
+    # Odchylky se nesmějí při více výstupech vzájemně vyrušit.
+    assert regression_errors(actual, predicted) == (errors, maximum)
+
+
+@pytest.mark.parametrize(
+    'error,tolerance,expected',
+    [
+        (0, 1, 'regression_exact'),
+        (0, 0, 'regression_exact'),
+        (1e-10, 1, 'regression_acceptable'),
+        (0.5, 1, 'regression_acceptable'),
+        (1, 1, 'regression_acceptable'),
+        (1.01, 1, 'regression_large'),
+        (0.1, 0, 'regression_large'),
+    ],
+)
+def test_regression_tag(error, tolerance, expected):
+    assert regression_tag(error, tolerance) == expected
+
+
+def test_small_error_does_not_display_as_zero():
+    assert format_error(1e-10) != '0'
+    assert format_error(0) == '0'
+
+
+def detail(regression=True):
+    gui = TrainingDetail.__new__(TrainingDetail)
+    gui.status = Mock()
+    gui.summary = Mock()
+    gui.test_table = Mock()
+    gui.test_table.insert.side_effect = ['row1', 'row2', 'row3']
+    gui.regression = regression
+    gui.tolerance = 1.0
+    gui.regression_row_errors = {}
+    gui.tolerance_value = Mock()
+    gui.tolerance_message = Mock()
+    return gui
+
+
+def result(rows):
+    return {'losses': [1.0], 'test_loss': 1.0, 'metric': 'Test',
+            'test_predictions': rows}
+
+
+def row(actual, predicted, correct=None):
+    return dict(inputs=[9], actual=actual, predicted=predicted, correct=correct)
+
+
+def test_finish_regression_and_change_tolerance():
+    gui = detail()
+    gui.finish(result([
+        row([1, 1], [1, 1]),
+        row([2, 1], [1.5, 2]),
+        row([1, 3], [2.5, 2.5]),
+    ]))
+    assert gui.test_table.insert.call_args_list == [
+        call('', 'end', values=[1, 9, '1', '1', '1', '1', '0', '0', '0'],
+             tags=('regression_exact',)),
+        call('', 'end', values=[2, 9, '2', '1', '1.5', '2', '-0.5', '+1', '1'],
+             tags=('regression_acceptable',)),
+        call('', 'end', values=[3, 9, '1', '3', '2.5', '2.5', '+1.5', '-0.5', '1.5'],
+             tags=('regression_large',)),
+    ]
+
+    gui.tolerance_value.get.return_value = '1,5'
+    gui.apply_tolerance()
+    assert gui.tolerance == 1.5
+    assert gui.test_table.item.call_args_list == [
+        call('row1', tags=('regression_exact',)),
+        call('row2', tags=('regression_acceptable',)),
+        call('row3', tags=('regression_acceptable',)),
+    ]
+    assert gui.test_table.insert.call_count == 3
+
+
+@pytest.mark.parametrize('invalid', ['', '-1', 'nan', 'inf', 'abc'])
+def test_invalid_tolerance_keeps_colors(invalid):
+    gui = detail()
+    gui.regression_row_errors = {'row1': 0.5}
+    gui.tolerance_value.get.return_value = invalid
+    gui.apply_tolerance()
+    assert gui.tolerance == 1
+    gui.test_table.item.assert_not_called()
+    assert 'nezápornou' in gui.tolerance_message.config.call_args.kwargs['text']
+
+
+def test_classification_unchanged():
+    gui = detail(False)
+    gui.finish(result([
+        row(['A'], ['A'], True),
+        row(['A'], ['B'], False),
+    ]))
+    assert gui.test_table.insert.call_args_list == [
+        call('', 'end', values=[1, 9, 'A', 'A', 'Správně'], tags=('correct',)),
+        call('', 'end', values=[2, 9, 'A', 'B', 'Chybně'], tags=('wrong',)),
+    ]
+
+
+@pytest.mark.parametrize('task', ['regression', 'classification'])
+def test_table_columns_and_mode(monkeypatch, task):
+    # Konstruktor vyzkoušíme s náhradami Tk objektů, bez otevření okna.
+    from lml.gui import training_detail as module
+
+    monkeypatch.setattr(module.tk, 'Toplevel', Mock())
+    for name in ('Frame', 'Label', 'Notebook'):
+        monkeypatch.setattr(module.ttk, name, Mock())
+    table = Mock()
+    monkeypatch.setattr(TrainingDetail, 'table', table)
+    TrainingDetail(Mock(), 5, SimpleNamespace(task=task, inputs=['X'], outputs=['Y', 'Z']))
+    columns = table.call_args.args[2]
+    assert columns[:6] == ['#', 'X: X', 'Skutečnost: Y', 'Skutečnost: Z',
+                           'Predikce: Y', 'Predikce: Z']
+    if task == 'regression':
+        assert columns[6:] == ['Odchylka: Y', 'Odchylka: Z', 'Max. abs. chyba']
+    else:
+        assert columns[6:] == ['Výsledek']
+    assert table.call_args.kwargs['regression'] == (task == 'regression')
